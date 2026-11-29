@@ -135,7 +135,7 @@ experiment protocol. No held-out score determined task replacement.
 - Prepared original inputs unchanged: **{unchanged}/{len(runs)}**; missing audits: {source_missing}.
 - All referenced evidence artifact hashes match their recorded SHA-256 values.
 - Formal image artifacts: **{images}**.
-- Provisional diagnoses: `{dict(labels)}`.
+- Provisional diagnosis labels (heuristic trace labels, not termination causes): `{dict(labels)}`.
 - Software checks, environment checks, report navigation, and release validation
   are recorded separately in reports/delivery-validation.json.
 - Independent human diagnosis agreement and ten adversarial model-prompt trials
