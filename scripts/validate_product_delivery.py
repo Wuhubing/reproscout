@@ -1,6 +1,8 @@
 import hashlib
 import json
+import re
 import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -79,12 +81,19 @@ with sync_playwright() as p:
     assert page.locator(":target").count() == 1
     page.screenshot(path="/tmp/repro-product-evidence.png")
     browser.close()
+# Count the suite at validation time instead of recording an asserted constant.
+tests = subprocess.run(
+    [sys.executable, "-m", "pytest", "-q"], cwd=root, capture_output=True, text=True
+)
+passed = re.search(r"(\d+) passed", tests.stdout)
+assert tests.returncode == 0 and passed, tests.stdout[-2000:]
 record = {
     "historical_files_byte_identical": len(original),
     "offline_links_checked": count,
     "broken_links": errors,
     "browser_navigation": "passed",
-    "software_tests": 56,
+    "software_tests": int(passed.group(1)),
+    "software_tests_source": "pytest -q run by this script",
     "development_runs": 3,
 }
 (root / "reports/product-delivery-validation.json").write_text(json.dumps(record, indent=2) + "\n")

@@ -104,8 +104,9 @@ def import_review(run: Path, path: Path):
     record = json.loads(path.read_text())
     if record.get("run_id") != run.name or not record.get("reviewer"):
         raise ValueError("Matching run_id and reviewer identity are required")
-    if record.get("reviewer_kind") not in ("assistant", "human"):
-        raise ValueError("reviewer_kind must be assistant or human")
+    # "automated" attributes scripted acceptance checks; it never claims human judgement.
+    if record.get("reviewer_kind") not in ("assistant", "human", "automated"):
+        raise ValueError("reviewer_kind must be assistant, human, or automated")
     manifest = read(run, "manifest.json", {})
     artifacts = read(run, "artifact-index.json", {})
     for qid, item in record.get("questions", {}).items():
