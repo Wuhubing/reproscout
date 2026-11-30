@@ -45,6 +45,11 @@ DECISIONS = ("accept", "reject", "unsure")
 SUPPORT = {"", "Y", "N", "unsure", "na"}
 MATCHES = ("Y", "partial", "N")
 NO_REASON = "no reason supplied"
+MOVE_ON = "move-on prompt"
+UNAIDED_RULE = (
+    "A row is unaided only if it received zero substantive hints. The neutral move-on prompt "
+    f"('{MOVE_ON}') is not counted as help but is counted and reported."
+)
 SCOPE = (
     "Formative study with n={n} independent researcher(s). It shows where reviewers got stuck; "
     "it is not a usability claim, and no comparison with an ordinary review workflow was done. "
@@ -114,7 +119,15 @@ def validate(row: dict, where: str) -> dict:
         raise LogError(f"{where}: hints_given must be nonnegative")
     if hints and not row["hint_text"]:
         raise LogError(f"{where}: record what was said in hint_text when hints_given > 0")
+    entries = [h.strip() for h in row["hint_text"].split(";") if h.strip()]
+    if len(entries) != hints:
+        raise LogError(
+            f"{where}: hint_text must list exactly hints_given entries separated by ';' "
+            f"(found {len(entries)}, expected {hints})"
+        )
+    move_on = sum(h.lower() == MOVE_ON for h in entries)
     row["seconds_to_find"], row["hints_given"] = seconds, hints
+    row["move_on_prompts"], row["substantive_hints"] = move_on, hints - move_on
     return row
 
 
@@ -127,6 +140,9 @@ def tally(rows: list[dict]) -> dict:
         "judgement": {m: sum(r["judgement"] == m for r in scored) for m in MATCHES},
         "found_evidence": sum(r["found_evidence"] == "Y" for r in rows),
         "hints_given": sum(r["hints_given"] for r in rows),
+        "move_on_prompts": sum(r["move_on_prompts"] for r in rows),
+        "substantive_hints": sum(r["substantive_hints"] for r in rows),
+        "rows_with_substantive_help": sum(r["substantive_hints"] > 0 for r in rows),
     }
 
 
@@ -181,7 +197,11 @@ def summarize(rows: list[dict], key: dict) -> dict:
         "participants": len(participants),
         "scope": SCOPE.format(n=len(participants)),
         "case_key_seed": key.get("seed"),
-        "unaided_totals": tally([r for r in rows if r["case"] not in warm]),
+        "assistance_rule": UNAIDED_RULE,
+        "main_totals": tally([r for r in rows if r["case"] not in warm]),
+        "unaided_subset_totals": tally(
+            [r for r in rows if r["case"] not in warm and r["substantive_hints"] == 0]
+        ),
         "warmup_totals": tally([r for r in rows if r["case"] in warm]),
         "per_case": per_case,
         "per_participant": [
@@ -242,7 +262,7 @@ def markdown(summary: dict) -> str:
                 "",
             ]
         )
-    u, w = summary["unaided_totals"], summary["warmup_totals"]
+    m, u, w = summary["main_totals"], summary["unaided_subset_totals"], summary["warmup_totals"]
     lines += [
         summary["scope"],
         "",
@@ -250,8 +270,14 @@ def markdown(summary: dict) -> str:
         "Rows without an explicit judgement are reported as unscored and excluded from those "
         "counts. The decision-only comparison is a diagnostic, not a score.",
         "",
-        f"- Unaided cases: evidence found in {u['found_evidence']} of {u['rows']}; judgement "
-        f"{judgement_text(u)}; hints {u['hints_given']}.",
+        f"- Main (non-warm-up) cases, which may include assisted rows: evidence found in "
+        f"{m['found_evidence']} of {m['rows']}; judgement {judgement_text(m)}; "
+        f"{m['rows_with_substantive_help']} row(s) with substantive help "
+        f"({m['substantive_hints']} substantive hint(s), {m['move_on_prompts']} move-on "
+        "prompt(s)).",
+        f"- Unaided subset of main cases: evidence found in {u['found_evidence']} of "
+        f"{u['rows']}; judgement {judgement_text(u)}; move-on prompts {u['move_on_prompts']}. "
+        f"{summary['assistance_rule']}",
         f"- Warm-up: evidence found in {w['found_evidence']} of {w['rows']}; judgement "
         f"{judgement_text(w)}.",
         "",

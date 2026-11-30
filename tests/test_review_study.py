@@ -269,7 +269,7 @@ def test_missing_judgement_is_unscored_not_a_match(tmp_path):
     assert case3["scored"] == 0 and case3["unscored"] == 1
     assert case3["judgement"] == {"Y": 0, "partial": 0, "N": 0}
     assert case3["decision_only_diagnostic"]["Y"] == 1
-    assert result["unaided_totals"]["unscored"] == 1 and result["unaided_totals"]["scored"] == 0
+    assert result["main_totals"]["unscored"] == 1 and result["main_totals"]["scored"] == 0
 
 
 def test_guess_without_reason_cannot_score_y(tmp_path):
@@ -329,13 +329,57 @@ def test_counts_warmup_separately_and_records_hints(tmp_path):
         ],
     )
     assert result["warmup_totals"]["judgement"]["Y"] == 1
-    assert result["unaided_totals"]["scored"] == 2 and result["unaided_totals"]["hints_given"] == 1
+    assert result["main_totals"]["scored"] == 2 and result["main_totals"]["hints_given"] == 1
     assert result["per_case"][2]["median_seconds_to_find"] == 200
     assert result["hints"] == [
         {"participant": "P1", "case": "case-3", "hint_text": "move-on prompt"}
     ]
+    unaided = result["unaided_subset_totals"]
+    assert unaided["scored"] == 2 and unaided["move_on_prompts"] == 1
     doc = summary.markdown(result)
     assert "formative" in doc.lower() and "move-on prompt" in doc and "saw video" in doc
+    assert "Unaided cases" not in doc and "may include assisted rows" in doc
+
+
+def test_substantive_help_is_excluded_from_unaided_subset(tmp_path):
+    # Synthetic wording; real case hints stay in the private log.
+    hint = "Open the cited output file at the cited line and compare it with the question"
+    result = run(
+        tmp_path,
+        [
+            row(
+                case="case-3",
+                found_evidence="N",
+                decision="reject",
+                reason="wrong statistic",
+                facilitator_judgement="Y",
+                hints_given="1",
+                hint_text=hint,
+            ),
+            row(participant="P2", case="case-3", facilitator_judgement="N"),
+            row(
+                participant="P3",
+                case="case-3",
+                facilitator_judgement="Y",
+                hints_given="2",
+                hint_text="move-on prompt; Move-on prompt",
+            ),
+        ],
+    )
+    main, unaided = result["main_totals"], result["unaided_subset_totals"]
+    assert main["rows"] == 3 and main["judgement"] == {"Y": 2, "partial": 0, "N": 1}
+    assert main["rows_with_substantive_help"] == 1 and main["substantive_hints"] == 1
+    assert main["move_on_prompts"] == 2
+    assert unaided["rows"] == 2 and unaided["judgement"] == {"Y": 1, "partial": 0, "N": 1}
+    assert unaided["move_on_prompts"] == 2 and unaided["substantive_hints"] == 0
+    doc = summary.markdown(result)
+    assert "Main (non-warm-up) cases" in doc and "Unaided subset" in doc
+    assert "zero substantive hints" in doc and hint in doc
+
+
+def test_hint_entries_must_match_count(tmp_path):
+    with pytest.raises(summary.LogError, match="exactly hints_given"):
+        run(tmp_path, [row(case="case-1", hints_given="2", hint_text="move-on prompt")])
 
 
 @pytest.mark.parametrize(

@@ -69,6 +69,9 @@ then start the stopwatch.
   section, or stated a new observation about the evidence. Then say exactly "Take your best
   judgement and move on." Log it with `hints_given` +1 and `hint_text` = `move-on prompt`.
 - Any other help is substantive: `hints_given` +1 and write your exact words in `hint_text`.
+  The summary reports main (non-warm-up) totals, which may include assisted rows, and a separate
+  unaided subset: rows with zero substantive hints. Move-on prompts do not remove a row from
+  the unaided subset but are counted and reported.
 
 ## Timing (45 minutes)
 
@@ -97,7 +100,7 @@ then start the stopwatch.
 | `facilitator_judgement` | your reason-aware judgement against the private answer sheet: `Y`, `partial`, `N`; leave blank only if you cannot judge yet (the row is then reported as unscored) |
 | `stuck_point` | where they got stuck, in their words |
 | `hints_given` | integer; target 0 |
-| `hint_text` | your exact words for each hint (required when `hints_given` > 0) |
+| `hint_text` | one entry per hint, separated by `;` (count must equal `hints_given`): `move-on prompt` for the neutral prompt, otherwise your exact words |
 
 Leave a skipped case's `found_evidence` and `decision` blank; the summarizer ignores it.
 
