@@ -67,8 +67,8 @@ agreement or a complete audit of scientific validity. It does not change scores.
 
 Another B example, `capsule-1175539` repeat 2, scores correctly with SCZ but cites an adjusted regression coefficient instead of group medians. This is marked unsupported even though the primary scorer accepts the answer.
 
-These question counts have a different denominator from the thirty run-level
-successes. Supported means the visible cited artifact and inspected context support
+These question counts have a different denominator from the thirty B runs
+(of which twenty were solved). Supported means the visible cited artifact and inspected context support
 the submitted value; it does not certify all scientific assumptions. A table citation
 for a visual question can support content without proving compliance with the
 requested visual method. Null and missing answers do not count as supported.

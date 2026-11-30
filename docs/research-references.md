@@ -44,8 +44,9 @@ are recorded in the manifest. The project license does not relicense capsules.
 - Trusted preparation supplies the archived image; the agent does not build it.
 - Runtime networking is disabled, stricter than a package-index allowlist.
 - Supplied results and metadata are excluded before the agent starts.
-- Reference answers are loaded by the controller only after the agent finishes,
-  never included in Inspect Sample metadata or model messages.
+- Reference answers are loaded by the host controller before launch but kept outside
+  the sandbox; they are never included in Inspect Sample metadata or model messages,
+  and scoring runs only after the agent finishes.
 - Evidence is mandatory in addition to the benchmark answer mapping.
 - Scoring rejects nonfinite numbers and fails clearly on invalid reference data.
   It does not reproduce broad exception swallowing in the original script.

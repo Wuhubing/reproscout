@@ -86,8 +86,10 @@ Registry HTTP 429 failures initially constrained the first release to two test
 capsules. The expanded release recovered those images and completed preparation
 of a fifteen-task cohort before freezing a new sixty-cell experiment.
 The selection ledger records all considered tasks and provisioning outcomes. The
-experiment neither replaces tasks based on held-out scores nor derives new rules
-from held-out traces. Conclusions apply only to the selected available subset.
+v1-v4 experiments neither replaced tasks based on held-out scores nor derived new rules
+from held-out traces. v5 and v6 lessons were later revised after exposure to test
+outcomes, and v6 also changed B's tools, so those comparisons do not isolate a lesson
+effect. Conclusions apply only to the selected available subset.
 
 ## Acceptance and remaining research claims
 

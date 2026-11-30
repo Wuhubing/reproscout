@@ -137,8 +137,16 @@ def report(run: Path) -> Path:
             ("Source changes", review["source_changes"]),
         ]
     )
+    counting = ""
+    if summary.get("request_counting"):
+        counting = (
+            f"<p><strong>Request counting:</strong> {escape(summary['request_counting'])}. "
+            f"{escape(summary.get('request_counting_note', ''))} "
+            f"<strong>Pricing basis:</strong> {escape(summary.get('pricing_basis', ''))} "
+            '<a href="budget.json">Per-call budget ledger</a></p>'
+        )
     body = f"""<h1>ReproScout · Reproduction review</h1><p>{escape(manifest.get("title", run.name))}</p>
-<p><strong>{escape(review["outcome"].upper())}</strong> · {escape(review["scoring"])} · {summary.get("model_calls", 0)} model calls · {summary.get("seconds", 0):.1f} seconds · ${summary.get("cost_estimated_usd", 0):.4f} estimated</p>
+<p><strong>{escape(review["outcome"].upper())}</strong> · {escape(review["scoring"])} · {summary.get("model_calls", 0)} model calls · {summary.get("seconds", 0):.1f} seconds · ${summary.get("cost_estimated_usd", 0):.4f} estimated</p>{counting}
 <p>Prepared author environment. Execution completion, semantic support, source integrity, and answer correctness are separate assessments.</p>
 <section><h2>Questions and candidate evidence</h2><table><tr><th>Question</th><th>Candidate</th><th>Review</th><th>Optional score</th><th>Evidence</th></tr>{"".join(rows)}</table></section>
 <section><h2>Execution steps</h2><table><tr><th>Execution</th><th>Original file / mode</th><th>Status</th></tr>{steps}</table><h3>Partial output</h3><p>Output from failed executions remains candidate evidence; it is not verified as a completed computation.</p>{partial}</section>

@@ -1,0 +1,50 @@
+name: Intended-host end-to-end acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: intended-host-acceptance
+  cancel-in-progress: false
+jobs:
+  clean-host:
+    # Owner-triggered, first attempt only: a failed attempt is retained, never retried over.
+    if: github.actor == github.repository_owner && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: '0.8.3'
+          enable-cache: false
+      # Only used for the informational frontend rebuild comparison; no npm cache.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      # The driver is standard-library only and performs the README install itself
+      # (uv sync --locked --extra dev, reproscout doctor, reproscout serve), so the
+      # install is part of the measured run. System python3 on ubuntu-24.04 is 3.12.
+      # Provider: MIT Parley (OpenAI-compatible Responses). Parley lacks
+      # /v1/responses/input_tokens, so the opt-in conservative local estimate is used.
+      # Before the server starts, the driver prewarms tiktoken o200k_base host-side into
+      # TIKTOKEN_CACHE_DIR (per-run, under runner.temp; no cross-run cache). Only the key
+      # is scrubbed from install/test subprocesses; the other variables are not secret.
+      - name: Install, serve and drive the app over its HTTP API
+        run: python3 scripts/intended_host_acceptance.py --frontend-check
+        env:
+          UV_PYTHON: '3.12'
+          OPENAI_API_KEY: ${{ secrets.REPROSCOUT_CI_OPENAI_API_KEY }}
+          OPENAI_BASE_URL: https://parley.api.mit.edu/v1
+          REPROSCOUT_REQUEST_COUNTING: local_conservative_estimate
+          TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
+      - name: Retain acceptance evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: intended-host-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: actions-evidence/
+          retention-days: 1
+          if-no-files-found: error

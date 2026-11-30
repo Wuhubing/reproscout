@@ -123,7 +123,7 @@ experiment protocol. No held-out score determined task replacement.
 - Prepared original inputs unchanged: **59/60**; missing audits: 0.
 - All referenced evidence artifact hashes match their recorded SHA-256 values.
 - Formal image artifacts: **17**.
-- Provisional diagnoses: `{'budget_exhausted': 7, 'solved': 44, 'code_error': 7, 'output_error': 1, 'environment': 1}`.
+- Provisional diagnosis labels (heuristic trace labels, not termination causes): `{'budget_exhausted': 7, 'solved': 44, 'code_error': 7, 'output_error': 1, 'environment': 1}`.
 - Software checks, environment checks, report navigation, and release validation
   are recorded separately in reports/delivery-validation.json.
 - Independent human diagnosis agreement and ten adversarial model-prompt trials

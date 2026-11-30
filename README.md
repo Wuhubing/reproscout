@@ -8,6 +8,8 @@ The video shows prepared-project import, bounded execution, evidence inspection,
 
 **GitHub Actions investigation:** [Feasibility, official limits, and a successful real Docker acceptance run](docs/github-actions-feasibility.md). Suitable for repository CI; not wired as the public application compute backend.
 
+**Intended-host acceptance (v11): implemented; runner execution pending.** A workflow for a clean amd64 Linux VM installs from the README, serves the app, and drives a completed and a deliberately blocked reproduction through its HTTP API, with automated reviews, restart persistence and offline report checks. [Design, gates and how to run it](docs/intended-host-acceptance.md).
+
 **v0.10 authenticated execution pilot:** browser login, private ZIP uploads, real Docker runs, saved reviews, and report export. [Setup, validation, and deployment status](docs/online-pilot-v10.md). Public execution hosting is pending a server; the existing Pages site remains read-only.
 
 **Public evidence website:** [Open ReproScout](https://wuhubing.github.io/reproscout/). Explore published runs, inspect evidence, and download reports. GitHub Pages is read-only; import, execution, and review editing run locally. [New project walkthrough](docs/new-project-walkthrough-v9.md) · [Website deployment](docs/github-pages.md).
@@ -16,7 +18,9 @@ The video shows prepared-project import, bounded execution, evidence inspection,
 
 **v0.7 product workflow:** [User guide](docs/product-guide.md) · [Offline review dashboard](reports/index.html) · [Release validation](docs/product-release-v7.md). Historical experiments remain available from the dashboard.
 
-The retained experiments also investigate whether frozen lessons help subsequent attempts. Their results and failure records remain available as supporting research; they do not establish a consistent lesson benefit.
+**Demonstrated contribution and scope.** ReproScout provides an evidence-linked review workflow for prepared scientific projects. Recorded acceptance runs demonstrate links from candidate answers to original execution output, input and source-integrity checks, attributed reviews, and portable offline reports. Blocked attempts retain execution history and diagnostic evidence. Independent researcher usability and deployment on the intended host remain to be evaluated.
+
+Separately, earlier lesson experiments asked whether frozen lessons help subsequent attempts. They did not establish a lesson benefit and are kept as historical research below; they should not be read as isolating a lesson effect.
 
 It uses **Inspect AI as infrastructure**, not an existing benchmark task. It does
 not fork or invoke `inspect_evals/core_bench` or the original CORE-Agent harness.
@@ -37,7 +41,9 @@ See [implementation references](docs/research-references.md).
 not an unchanged CORE-Bench Medium result. Image downloads occur before the sample
 clock and are recorded separately. A successful pilot is not a benchmark-wide score.
 
-## v0.6.0: controlled execution and separate fidelity assessment
+## Historical research — v0.6.0: controlled execution and separate fidelity assessment
+
+*This section reports the earlier lesson A/B experiments. It is separate from the product contribution above and does not isolate a lesson effect (see [Research and limitations](#research-and-limitations)).*
 
 All **60 scientific A/B cells** completed under one unchanged freeze: **A 24/30,
 B 20/30**. The previous v5 run scored A 20/30 and B 26/30; v4 scored A 25/30
@@ -177,16 +183,27 @@ uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 ```
 
-The release passes 31 software tests and 13 deterministic environment checks.
+The current suite passes 83 software tests (`uv run pytest`, 2026-11-29); deterministic
+environment checks run separately through `reproscout validate`.
 Tests cover unsafe archives, stale result exclusion, evidence boundaries, original
 numeric scoring, cached-token accounting, pre-dispatch reservations, and freeze
 integrity. Container checks are run separately through `validate`.
 
 ## Research and limitations
 
-The planned intervention is a frozen, human-readable lessons file derived only
-from development runs. A and B use the same model, tools, budget, and task inputs.
-No held-out trace contributes new lessons during a comparison.
+**Historical lesson experiments are separate from the product contribution.** The
+original plan was a frozen lessons file derived only from development runs, with A and
+B sharing model, tools, budget, and task inputs. Later versions departed from that plan:
+v5 lessons were revised after exposure to test-pair failures, and v6 also changed B's
+execution tools and submission validation. Lessons stayed frozen within each
+comparison, but the same fifteen tasks were reused across versions.
+
+Our six frozen pilot experiments did not establish that failure-derived lessons improve
+reproduction success. Results were mixed: v5's lessons condition scored higher on
+previously exposed tasks, while v6 scored lower and also changed the available tools.
+These comparisons do not isolate a lesson effect and do not establish a general or
+held-out causal benefit. A future test would need fresh tasks with tools and budgets
+held fixed.
 
 Failure labels are provisional operational diagnoses, not an independently
 validated attribution study. The application is a local research tool, not a
