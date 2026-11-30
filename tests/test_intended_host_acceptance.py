@@ -652,3 +652,22 @@ def test_tiktoken_prewarm_exports_cache_dir_under_runner_temp(tmp_path, monkeypa
     assert result["cache_dir_under_runner_temp"] and result["encoding"].startswith("o200k_base")
     assert "o200k_base" in calls[0][0][-1]
     assert calls[0][1]["TIKTOKEN_CACHE_DIR"] == str(tmp_path / "runner/tiktoken-cache")
+
+
+def test_scope_names_the_measured_host_and_only_claims_the_target_on_amd64_linux(tmp_path):
+    def scope(host):
+        m = measurements(tmp_path / str(len(list(tmp_path.iterdir()))), host=host)
+        return acceptance.build_report(m)["scope"]["host"]
+
+    target = {"system": "Linux", "machine": "x86_64", "os": "Ubuntu 24.04.3 LTS"}
+    assert scope(target).startswith("Fresh documented-target VM")
+    mac = {
+        "system": "Darwin",
+        "machine": "arm64",
+        "os": "macOS-27.0-arm64-arm-64bit",
+        "docker_server": "29.1 arm64",
+    }
+    text = scope(mac)
+    assert text.startswith("NOT the documented deployment target")
+    assert "Darwin arm64" in text and "29.1 arm64" in text and "documented-target VM" not in text
+    assert scope(None).startswith("Driver host not recorded")
