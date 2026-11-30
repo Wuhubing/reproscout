@@ -390,7 +390,11 @@ def main() -> None:
             "docker": ["docker", "info", "--format", "{{.ServerVersion}} {{.Architecture}}"],
             "compose": ["docker", "compose", "version"],
         }.items():
-            p = subprocess.run(command, capture_output=True, text=True, check=False)
+            try:
+                p = subprocess.run(command, capture_output=True, text=True, check=False)
+            except FileNotFoundError:
+                data[name] = {"ok": False, "stdout": "", "error": "docker executable not found"}
+                continue
             data[name] = {"ok": p.returncode == 0, "stdout": p.stdout.strip()}
         print(json.dumps(data, indent=2))
     elif args.command == "prepare":

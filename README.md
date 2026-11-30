@@ -8,6 +8,8 @@ The video shows prepared-project import, bounded execution, evidence inspection,
 
 **GitHub Actions investigation:** [Feasibility, official limits, and a successful real Docker acceptance run](docs/github-actions-feasibility.md). Suitable for repository CI; not wired as the public application compute backend.
 
+**Intended-host acceptance (v11): implemented; runner execution pending.** A workflow for a clean amd64 Linux VM installs from the README, serves the app, and drives a completed and a deliberately blocked reproduction through its HTTP API, with automated reviews, restart persistence and offline report checks. [Design, gates and how to run it](docs/intended-host-acceptance.md).
+
 **v0.10 authenticated execution pilot:** browser login, private ZIP uploads, real Docker runs, saved reviews, and report export. [Setup, validation, and deployment status](docs/online-pilot-v10.md). Public execution hosting is pending a server; the existing Pages site remains read-only.
 
 **Public evidence website:** [Open ReproScout](https://wuhubing.github.io/reproscout/). Explore published runs, inspect evidence, and download reports. GitHub Pages is read-only; import, execution, and review editing run locally. [New project walkthrough](docs/new-project-walkthrough-v9.md) · [Website deployment](docs/github-pages.md).
