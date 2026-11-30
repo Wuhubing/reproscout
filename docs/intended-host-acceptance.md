@@ -1,8 +1,17 @@
 # Intended-host end-to-end acceptance (v11)
 
-**Status: implemented; intended-host execution pending.** The workflow, driver, blocked example and checks are in the repository. The Docker-free parts have passed locally (unit tests and `--dry-run`). The workflow has not yet run on a GitHub-hosted runner, so no result from the intended host exists yet. Outcomes and error messages below are what the run is **expected** to produce until a retained runner report replaces them. See [Recorded runner result](#recorded-runner-result).
+**Status: end-to-end acceptance passed once, inside the MIT network on a non-target host.** See [Recorded runner result](#recorded-runner-result).
 
-This acceptance installs ReproScout on a clean machine of the documented deployment type and uses the app the way a reviewer would. It also runs one reproduction that is expected to be blocked and checks that the blocked run leaves useful partial evidence.
+**Scope of what has been shown:**
+
+- **Documented target did not complete end to end.** The GitHub-hosted `ubuntu-24.04` runner (run 46333721931, the documented amd64 Linux target) passed install, `doctor`, image pull, tests and the blocked-fixture probe, then could not reach MIT Parley, so it failed at the first model call and never ran the blocked example.
+- **The full pass was on a non-target host.** All 41 gates passed once on an Apple Silicon Mac mini (macOS 27, arm64) inside the MIT network, with Docker in a Colima `vz` VM (arm64) and the amd64 image under QEMU user-mode emulation. That is **not** the documented amd64 Linux deployment target.
+- **Not the hosted service.** Both runs served the app on loopback; neither exercised the public HTTPS/login deployment.
+- **Reviews are automated.** Reviews are scripted and attributed as `automated`; they are not independent human review.
+- **The blocked example is a synthetic fixture.** It was written for this acceptance, and its blocker is intentional; it is not upstream science.
+- **Fresh clone, warm cache.** The Mac run used a fresh `git clone` and a newly created virtual environment, but uv's download cache on that machine was already warm, so its install time is not a cold-network install.
+
+The acceptance workflow is designed to install ReproScout on a clean machine of the documented deployment type and use the app the way a reviewer would; the only run on such a machine is the GitHub run above, which stopped at the provider. The design also runs one reproduction that is expected to be blocked and checks that the blocked run leaves useful partial evidence.
 
 The documented deployment target ([online pilot, dedicated Linux deployment](online-pilot-v10.md)) is an amd64 Linux VM with Docker Engine, Docker Compose v2 and Python 3.12. A GitHub-hosted `ubuntu-24.04` runner is a fresh VM of that type. The development Mac has neither Docker nor Node, so the end-to-end path is designed to be verified on that runner.
 
@@ -36,7 +45,7 @@ CI uses **MIT Parley**, an OpenAI-compatible Responses endpoint. The workflow st
 - `OPENAI_BASE_URL=https://parley.api.mit.edu/v1`;
 - `REPROSCOUT_REQUEST_COUNTING=local_conservative_estimate`.
 
-Parley does not implement `POST /v1/responses/input_tokens`, so the controller cannot use its default native token counting. It uses the opt-in conservative local estimate instead: an `o200k_base` token count multiplied by a safety factor, plus a margin. Each estimate is compared with the provider's reported usage in the budget ledger. That mode, and its measured margins against real Parley calls, are documented in `docs/parley-provider.md`, which arrives with the separate provider-counting change. That change must be merged together with this acceptance; on its own, this branch ignores the variable.
+Parley does not implement `POST /v1/responses/input_tokens`, so the controller cannot use its default native token counting. It uses the opt-in conservative local estimate instead: an `o200k_base` token count multiplied by a safety factor, plus a margin. Each estimate is compared with the provider's reported usage in the budget ledger. The provider integration included in this branch honours `REPROSCOUT_REQUEST_COUNTING`; that mode, and its measured margins against real Parley calls, are documented in [`docs/parley-provider.md`](parley-provider.md).
 
 Costs in the report are **estimates at OpenAI list price** for the configured model (`configs/pilot.json`). Parley's actual billing may differ. The report records `provider.base_url_host`, `provider.request_counting`, the model and this cost basis. It never records the key.
 
@@ -85,7 +94,7 @@ The blocked fixture is built by `scripts/build_blocked_example.py`. Its output i
 - looks for `/data/external_cohort.csv`, which its README documents as required but which is not included in the release;
 - falls back to downloading that file.
 
-The download is **expected** to fail in the offline sandbox with `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>`. That wording was observed in an earlier offline capsule run on the development host and in a local simulation. Docker's `network_mode: none` guarantees there is no network, but not Python's exact message. The fixture probe and the runner report will record the actual wording. The detector also accepts `Network is unreachable`.
+The download is **expected** to fail in the offline sandbox with `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>`. That wording was observed in an earlier offline capsule run on the development host and in a local simulation. Docker's `network_mode: none` guarantees there is no network, but not Python's exact message. The recorded runs observed exactly this wording: the fixture probe on the GitHub runner, and both the probe and the controller's blocked run on the Mac mini (see [Recorded runner result](#recorded-runner-result)). The detector also accepts `Network is unreachable`.
 
 This models a common release defect: a required input is missing and the code fetches data at runtime. The download URL is on the reserved `example.org` domain, so it never pretends to be a real archive. The fixture is not upstream science and makes no scientific claim.
 
@@ -158,17 +167,44 @@ The dry run installs, runs `doctor` and the tests, and starts the real server in
 
 ## Recorded runner result
 
-_Pending. Fill in after the first runner execution. Report the result as observed, including a failure._
+There are two recorded executions. They are reported separately because they ran on different hosts and only the second one reached the model provider.
+
+### 1. GitHub-hosted runner (documented target): stopped at the first model call
 
 | Field | Value |
 | --- | --- |
-| GitHub run id | _pending_ |
-| Commit | _pending_ |
-| Runner image (ImageOS / ImageVersion) | _pending_ |
-| Overall status and failed gates | _pending_ |
-| Completed run: outcome, model calls, estimated cost | _pending_ |
-| Blocked run: outcome, observed stderr signature, blocker next action | _pending_ |
-| Fixture probe: exit code and stderr signature | _pending_ |
-| Provider host / counting mode / tiktoken prewarm | _pending_ |
-| Restart persistence | _pending_ |
-| Evidence location | _pending_ (`reports/intended-host-acceptance-v11.json` and retained artifact contents) |
+| GitHub run id | 46333721931 (attempt 1), 2026-11-30T01:15Z, 92.5 s |
+| Commit | `e13946a` |
+| Runner image | `ubuntu24` / `20261122.23.1`, Ubuntu 24.04.5 LTS, x86_64, 4 CPUs, Docker 28.0.4 amd64, Compose 2.38.2, uv 0.8.3, Python 3.12.3, Node 22.23.5 |
+| Passed | `uv sync --locked` (2.9 s), `doctor` (Docker and Compose OK), `pytest` (163 passed, 16.2 s), `npm ci` + rebuild (identical to the committed bundle), image pull (48.7 s), tiktoken prewarm |
+| Fixture probe | exit 1 in 3.0 s; all three partial-stdout markers present; stderr `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>` |
+| Why it stopped | The completed example's first model call failed with `APIConnectionError` (`infrastructure_reason: terminal_network_failure`, 0 settled calls, $0 spent). `parley.api.mit.edu` resolves to MIT address space and is evidently not reachable from GitHub-hosted runners. The driver then raised `q1: no candidate and no failure evidence to cite`, so the blocked example never ran. |
+| Overall status | `failed`. Every execution, review, export, outcome and persistence gate failed as a consequence of the provider being unreachable. The input audit of the completed example was unchanged. |
+| Evidence | `reports/intended-host-acceptance/github-46333721931/` (the complete downloaded artifact: report JSON, command logs, server and worker logs) |
+
+### 2. Mac mini inside the MIT network (not the documented target): passed
+
+| Field | Value |
+| --- | --- |
+| Status | `passed`, 41 of 41 gates, no failures. Report: `reports/intended-host-acceptance-v11.json` |
+| When / duration | 2026-11-30T01:36:23Z → 01:38:21Z, 117.3 s total for the driver, one attempt |
+| Commit | `00d6cb4` on `Wuhubing/mit-network-acceptance` (`main` at `e13946a` plus one driver fix: `scope.host` is now derived from the recorded host instead of always claiming the documented target) |
+| Host | Apple Silicon Mac mini (Apple M6, 12 cores, 16 GB), macOS 27.0 (26A425), on the MIT network. Fresh `git clone` of `main` into a new directory; the driver ran with Python 3.12.16 and `UV_PYTHON=3.12`. |
+| Container runtime | Colima 0.10.3 (Lima 2.3.0), VM type `vz`, arch aarch64, Ubuntu kernel 6.8.0, **4 CPUs, 6 GiB RAM, 60 GiB disk**. Docker client 29.10.1, server 29.5.2 linux/arm64, Compose 5.8.1. Node 26.13.1, npm 11.20.0, uv 0.13.9. |
+| amd64 emulation | **QEMU user-mode** (`qemu-x86_64` 7.0.0 via binfmt_misc in the arm64 VM). Colima was started with `--vz-rosetta`, but Rosetta 2 is not installed on the macOS host (`arch -x86_64` fails with "Bad CPU type") and installing it needs an administrator, so no Rosetta binfmt handler was registered. `docker run --platform linux/amd64 <pinned image> uname -m` prints `x86_64`. |
+| Install and host gates | `uv sync --locked --extra dev` 0.16 s (uv's download cache on this machine was already warm, so this is not a cold-network install time), `doctor` OK (Docker, Compose), `pytest` 164 passed in 12.7 s, `npm ci` + rebuild identical to the committed bundle, image pull 63.5 s (the image had been removed beforehand, so this was a real pull) |
+| Provider | `parley.api.mit.edu`, `local_conservative_estimate`, model `openai/gpt-5.4-mini-2026-03-17`, tiktoken `o200k_base` prewarmed into a per-run temporary directory |
+| Completed run | outcome `completed`, job `finished`, 18.9 s from launch to terminal state (controller 14.6 s), 1 successful execution, 5 model calls, $0.00433 estimated ($0.00589 uncached upper bound). Answers 938.24 / 2548.07 / 0.47, each cited, 3 of 3 candidate citations linked to their exact line. |
+| Blocked run | outcome `blocked`, job `finished`, 15.6 s (controller 14.4 s), 1 failed original execution of `/code/external_validation.py`, 6 model calls, $0.00768 estimated ($0.01131 upper). Partial stdout retained with all three internal-result markers. Cited stderr line 43: `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>`. Blocker `offline_dependency`, next action "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt." |
+| Totals | 11 model calls, **$0.0120 estimated at OpenAI list price** ($0.0172 uncached upper bound); the cap was $0.10 per run. Parley's actual billing was not verified. |
+| Exports, links, citations | Both exports contain every required file (blocked: also `blocker.json`); input inventories match the imported ZIPs; source audits unchanged. 0 broken links (completed: 12 local references, blocked: 63); every citation opens (6 of 6 and 5 of 5); both partial artifacts linked. |
+| Restart persistence | Both projects, runs, outcomes, reviewed-question counts (3 and 2) and `automated` attributions survived the restart; both post-restart exports had the same member names, CRC32 checksums and uncompressed sizes as before restart (archive byte identity was not compared). |
+| Fixture probe (informational) | The in-driver probe exited 2 with `can't open file '/code/external_validation.py'`: it bind-mounts the fixture from the macOS temporary directory, and Colima shares only `$HOME` into the VM. A manual rerun of the same probe function with its scratch directory under `$HOME` (no model calls) exited 1 in 2.0 s with all markers present and the same stderr line as the runner; see `fixture-probe-rerun/`. The probe does not gate, and the controller sandbox uses no host mounts. |
+| Secrets | No `sk-` string and no occurrence of the key in any newly committed evidence file, including inside both export ZIPs. (Elsewhere in the repository `sk-` appears in code, docs and an explicit dummy test credential.) |
+| Evidence | `reports/intended-host-acceptance/mit-network-20261130T013623Z/` (about 0.5 MB): report JSON, command logs, server and worker logs, both export ZIPs and their unzipped contents, `host-setup.txt` (versions, Colima and emulation details) and `driver-stdout.txt` |
+
+### What this does and does not show
+
+Together the two runs show that the locked install, `doctor`, tests, frontend rebuild, image pull and blocked-fixture behaviour work on the documented target, and that the full import → run → review → export → restart path works end to end against MIT Parley, including a blocked reproduction with partial evidence.
+
+They do not show a passing end-to-end run on the documented amd64 Linux target: the only full pass was on macOS with emulated amd64 containers. Parley is reachable only from the MIT network, so a full run on a GitHub-hosted runner would need a different provider. Neither run exercised the public hosted service. The reviews are scripted and attributed as `automated`; they are not independent human review. This is one attempt per host, not a reliability measurement.

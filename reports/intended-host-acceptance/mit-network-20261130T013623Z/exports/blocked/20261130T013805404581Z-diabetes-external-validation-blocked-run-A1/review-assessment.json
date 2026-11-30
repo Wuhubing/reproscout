@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261130T013805404581Z-diabetes-external-validation-blocked-run-A1",
+  "outcome": "blocked",
+  "execution": {
+    "succeeded": 0,
+    "failed": 1,
+    "events": [
+      {
+        "operation": "execute_author",
+        "path": "/code/external_validation.py",
+        "mode": "native",
+        "status": "started",
+        "execution_id": 1,
+        "input_hashes_verified": 3,
+        "source_sha256": "7b92417e23a1f15e6afa088b32995cc39dbb3005c6ac49140c00bde6df5bac4c"
+      },
+      {
+        "operation": "execute_author",
+        "execution_id": 1,
+        "status": "failed"
+      },
+      {
+        "operation": "submit_report",
+        "status": "refused",
+        "reason": "q1: non-null values must cite successful original execution outputs",
+        "answers": {
+          "q1": {
+            "value": 938.24,
+            "evidence": [
+              {
+                "artifact": "artifacts/step-003.stdout.txt",
+                "line_start": 2,
+                "line_end": 2
+              }
+            ]
+          },
+          "q2": {
+            "value": null,
+            "evidence": [
+              {
+                "artifact": "artifacts/step-003.stderr.txt",
+                "line_start": 43,
+                "line_end": 43
+              }
+            ],
+            "explanation": "The original script stopped when it attempted to download the missing external cohort, but network access is disabled in the sandbox."
+          }
+        }
+      },
+      {
+        "operation": "submit_report",
+        "status": "accepted"
+      }
+    ]
+  },
+  "questions": {
+    "q1": {
+      "question": "What internal-cohort regression coefficient does the original script print?",
+      "candidate": {
+        "value": null,
+        "evidence": [
+          {
+            "artifact": "artifacts/step-003.stderr.txt",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ],
+        "explanation": "The original script failed before completing because the required external cohort could not be downloaded in the offline sandbox."
+      },
+      "citation_valid": true,
+      "citation_error": null,
+      "successful_execution_provenance": false,
+      "semantic_support": "needs_review",
+      "correct": null
+    },
+    "q2": {
+      "question": "What external validation mean squared error does the original script print?",
+      "candidate": {
+        "value": null,
+        "evidence": [
+          {
+            "artifact": "artifacts/step-003.stderr.txt",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ],
+        "explanation": "The original script failed before completing because the required external cohort could not be downloaded in the offline sandbox."
+      },
+      "citation_valid": true,
+      "citation_error": null,
+      "successful_execution_provenance": false,
+      "semantic_support": "needs_review",
+      "correct": null
+    }
+  },
+  "scoring": "Not scored",
+  "source_changes": {
+    "checked_files": 3,
+    "unchanged": true,
+    "changed_or_missing": [],
+    "stderr": ""
+  },
+  "source_change_interpretation": "Changes require review of file role and execution provenance; a change alone does not establish agent tampering.",
+  "rejected_submissions": [
+    {
+      "operation": "submit_report",
+      "status": "refused",
+      "reason": "q1: non-null values must cite successful original execution outputs",
+      "answers": {
+        "q1": {
+          "value": 938.24,
+          "evidence": [
+            {
+              "artifact": "artifacts/step-003.stdout.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ]
+        },
+        "q2": {
+          "value": null,
+          "evidence": [
+            {
+              "artifact": "artifacts/step-003.stderr.txt",
+              "line_start": 43,
+              "line_end": 43
+            }
+          ],
+          "explanation": "The original script stopped when it attempted to download the missing external cohort, but network access is disabled in the sandbox."
+        }
+      }
+    }
+  ],
+  "partial_artifacts": [
+    "artifacts/step-003.stdout.txt",
+    "artifacts/step-003.stderr.txt"
+  ],
+  "limitations": [
+    "Execution provenance does not establish metric, object, or unit agreement.",
+    "All-chunk R Markdown execution may differ from native rendering context.",
+    "Completed means execution and submission completed; semantic review is separate."
+  ],
+  "manual_review": {
+    "reviewer": "reproscout-intended-host-acceptance (scripted check)",
+    "reviewer_kind": "automated",
+    "method": "intended-host acceptance script: literal value-in-citation check only",
+    "questions": {
+      "q1": {
+        "support": "uncertain",
+        "evidence": [
+          {
+            "artifact": "artifacts/step-003.stderr.txt",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ],
+        "rationale": "No verified candidate value. An original author execution failed while accessing a network dependency in the offline sandbox. The cited stderr line records the failure; output printed before it is partial evidence from a failed execution and is not verified. Automated acceptance check, not human review."
+      },
+      "q2": {
+        "support": "uncertain",
+        "evidence": [
+          {
+            "artifact": "artifacts/step-003.stderr.txt",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ],
+        "rationale": "No verified candidate value. An original author execution failed while accessing a network dependency in the offline sandbox. The cited stderr line records the failure; output printed before it is partial evidence from a failed execution and is not verified. Automated acceptance check, not human review."
+      }
+    },
+    "run_id": "20261130T013805404581Z-diabetes-external-validation-blocked-run-A1",
+    "review_version": "1796002700060258000-b3eec425",
+    "recorded_at_unix": 1796002700.064851
+  },
+  "review_history": [],
+  "blocker": {
+    "kind": "offline_dependency",
+    "execution_id": 1,
+    "evidence": [
+      {
+        "artifact": "artifacts/step-003.stderr.txt",
+        "line_start": 43,
+        "line_end": 43
+      }
+    ],
+    "reason": "An original author execution failed while accessing a network dependency in the offline sandbox.",
+    "next_action": "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt.",
+    "finalization_calls_remaining": 0,
+    "automatic_answer": false
+  }
+}

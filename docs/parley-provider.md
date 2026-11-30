@@ -1,7 +1,19 @@
 # MIT Parley provider and the opt-in local token estimate
 
 The intended-host GitHub Actions acceptance run uses an MIT Parley key
-(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. Parley is
+(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. **Parley is reachable only from
+the MIT network**: GitHub-hosted runners cannot connect to it (run 46333721931 failed its
+first model call with `APIConnectionError`), so the full acceptance run was completed on a
+machine inside the MIT network instead; see `docs/intended-host-acceptance.md`.
+
+Scope of that acceptance evidence: the GitHub run on the documented amd64 Linux target did
+not complete end to end. The full pass ran once on macOS arm64 (Mac mini) with a Colima `vz`
+VM and amd64 containers under QEMU user-mode emulation, which is not the documented
+deployment target. It did not test the public hosted service, its reviews are scripted
+(`automated`), not human, its blocked example is a synthetic fixture, and it used a fresh
+clone but an already-warm uv cache.
+
+Parley is
 OpenAI-compatible: it serves `gpt-5.4-mini-2026-03-17` through `POST /v1/responses`
 (verified 2026-11-29). The model id stays `openai/gpt-5.4-mini-2026-03-17`. Inspect's
 OpenAI provider reads `OPENAI_BASE_URL`; see `model_base_url(..., "OPENAI_BASE_URL")` in
@@ -166,8 +178,10 @@ calls.
 - **Context limit:** text-only requests hit it once the raw JSON reaches about 45,952
   o200k tokens, because ceil(1.25 × raw) + 512 + 2048 must be ≤ 60,000.
 
-The retained completed-example run used five calls with native inputs of 886–1,532
-tokens. A trajectory of that size has ample headroom in estimate mode.
+The retained historical completed-example run
+([`reports/actions-runs/20261119T060422381488Z-sklearn-diabetes-ols-102-run-A1/`](../reports/actions-runs/20261119T060422381488Z-sklearn-diabetes-ols-102-run-A1/),
+native counting, before the provider migration) used five calls with native inputs of
+886–1,532 tokens. These figures are not from the MIT-network acceptance run. A trajectory of that size has ample headroom in estimate mode.
 
 ## Pricing caveat
 
@@ -186,4 +200,10 @@ originally recorded:
 - Older prepared-v2 runs used the byte-based request guard described in
   `docs/controller-repair-protocol.md`.
 - Later runs used native `responses.input_tokens.count`.
-- None of the retained artifacts used the new opt-in mode.
+- None of the artifacts retained before the provider migration used the new opt-in
+  mode. The earlier native-count completed example is
+  `reports/actions-runs/20261119T060422381488Z-sklearn-diabetes-ols-102-run-A1/`.
+- The v11 acceptance exports under
+  `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/` (completed and
+  blocked) are estimate-mode runs: their `config.json` and `budget.json` record
+  `local_conservative_estimate`.

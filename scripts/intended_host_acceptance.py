@@ -151,6 +151,7 @@ def host_versions(evidence: Path) -> dict:
                 os_release[key] = value.strip('"')
     return {
         **versions,
+        "system": platform.system(),
         "os": os_release.get("PRETTY_NAME") or platform.platform(),
         "kernel": platform.release(),
         "machine": platform.machine(),
@@ -751,8 +752,7 @@ def build_report(m: dict) -> dict:
         "failures": failures,
         "gates": gates,
         "scope": {
-            "host": "Fresh documented-target VM (amd64 Linux, Docker, Python 3.12); not the "
-            "public hosted service and not a reliability study.",
+            "host": host_scope(m.get("host")),
             "reviews": "Scripted automated reviews (reviewer_kind=automated); not independent "
             "human validation of scientific correctness.",
             "blocked_example": "Acceptance fixture authored for ReproScout; its blocker is "
@@ -781,6 +781,23 @@ def build_report(m: dict) -> dict:
         "persistence": persistence,
         "totals": totals,
     }
+
+
+def host_scope(host) -> str:
+    """Describe the measured driver host; never claim the documented target without evidence."""
+    tail = "; not the public hosted service and not a reliability study."
+    host = host or {}
+    system, machine = host.get("system"), (host.get("machine") or "").lower()
+    if system == "Linux" and machine in {"x86_64", "amd64"}:
+        return "Fresh documented-target VM (amd64 Linux, Docker, Python 3.12)" + tail
+    if not system and not machine:
+        return "Driver host not recorded" + tail
+    return (
+        f"NOT the documented deployment target: driver host {system or 'unknown'} "
+        f"{machine or 'unknown'} ({host.get('os') or 'unknown OS'}), Docker server "
+        f"{host.get('docker_server') or 'unknown'}; amd64 containers may run under "
+        "emulation" + tail
+    )
 
 
 def _strip(record):
