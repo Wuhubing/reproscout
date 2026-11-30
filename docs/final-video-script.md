@@ -4,9 +4,9 @@
 Target length 4:30–5:00. Narration is first person, about 140 words per minute.
 Due before class on 2026-12-03; the instructors play the video and then ask questions.
 
-**Sources.** Every claim in the narration is backed by a file in the repository. Lines that
-contain numbers carry an HTML comment naming the results file. Several sources are on the
-branch `origin/Wuhubing/mit-network-acceptance` (PR #2) and are not yet on `main`:
+**Sources.** Use the acceptance evidence on `origin/main` at `2d06265`, which includes PR #2. The script branch predates that merge; the paths below exist on main.
+Every claim in the narration is backed by a file in the repository, and lines that contain
+numbers carry an HTML comment naming the results file:
 
 - `docs/intended-host-acceptance.md`, section "Recorded runner result" — called **[ACC]** below.
 - `reports/intended-host-acceptance-v11.json`: the MIT-network pass — **[ACC-JSON]**.
@@ -15,7 +15,7 @@ branch `origin/Wuhubing/mit-network-acceptance` (PR #2) and are not yet on `main
 - `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/`: the two exported
   reports shown on screen — **[EXPORTS]**.
 
-Merge PR #2 before recording, or the on-screen files will not exist on `main`.
+Record from a checkout containing `2d06265` so the on-screen evidence matches these paths.
 
 Short names for the two exported runs used throughout:
 
@@ -31,16 +31,18 @@ acceptance scene all describe the same recorded attempt. Open them offline: unzi
 | # | Scene | Timecode | Words | Est. seconds |
 |---|---|---|---|---|
 | 1 | The problem | 0:00–0:20 | 47 | 20 |
-| 2 | What ReproScout does | 0:20–0:42 | 52 | 22 |
-| 3 | Walkthrough: a completed run | 0:42–1:53 | 167 | 72 |
-| 4 | A blocked run with partial evidence | 1:53–2:43 | 116 | 50 |
-| 5 | End-to-end acceptance | 2:43–3:42 | 138 | 59 |
-| 6 | Independent reviewer study (A: 83 words; B: 67 words) | 3:42–4:18 | 83 / 67 | 36 / 29 |
-| 7 | Scope and limits | 4:18–4:40 | 51 | 22 |
-| 8 | Close | 4:40–4:58 | 42 | 18 |
-| | **Total** | **≈ 4:58 (A) / 4:51 (B)** | **696 / 680** | **≈ 298 / 291** |
+| 2 | What ReproScout does | 0:20–0:45 | 58 | 25 |
+| 3 | Walkthrough: a completed run | 0:45–1:51 | 155 | 66 |
+| 4 | A blocked run with partial evidence | 1:51–2:39 | 111 | 48 |
+| 5 | End-to-end acceptance | 2:39–3:38 | 137 | 59 |
+| 6 | Independent reviewer study (A / B) | 3:38–4:15 (A) | ≈ 86 / 67 | ≈ 37 / 29 |
+| 7 | Scope and limits | 4:15–4:36 | 48 | 21 |
+| 8 | Close | 4:36–4:54 | 42 (A) / 43 (B) | 18 |
+| | **Total** | **≈ 4:54 (A) / 4:46 (B)** | **≈ 684 / 666** | **≈ 294 / 285** |
 
-Word counts exclude the source comments. With Alternative B, Scenes 7–8 start about 7 seconds earlier.
+Word counts exclude the source comments; A counts the shorter «no help from me» option and its
+real length depends on the filled-in results. With Alternative B, Scenes 7–8 start about 8 seconds
+earlier. Re-time against the recorded narration, including the 3-second hold on the citation.
 
 The estimates use 140 words per minute and do not include pauses. If the recorded audio
 runs over 5:00, cut first from Scene 3's last paragraph, then from Scene 5's first paragraph.
@@ -62,11 +64,11 @@ runs over 5:00, cut first from Scene 3's last paragraph, then from Scene 5's fir
 
 ---
 
-## Scene 2 — What ReproScout does (0:20–0:42)
+## Scene 2 — What ReproScout does (0:20–0:45)
 
 **Narration**
 
-> ReproScout takes a prepared project: original code, data, research questions and a pinned environment. It runs the author's code in an offline Docker sandbox, keeps every output, and links each candidate answer to the exact lines that support it. Reviews record who made them, and everything exports as a portable offline report.
+> ReproScout takes a prepared project: original code, data, research questions and a pinned environment. It runs the author's code in an offline Docker sandbox, retains execution output, and links each candidate answer to its cited evidence for a reviewer to judge. Reviews record who made them, and the review and retained evidence export as a portable offline report.
 
 **On screen**
 
@@ -80,13 +82,13 @@ network); `docs/video-demo-production.md` "Product story".*
 
 ---
 
-## Scene 3 — Walkthrough: a completed run (0:42–1:53)
+## Scene 3 — Walkthrough: a completed run (0:45–1:51)
 
 **Narration**
 
-> Here is a completed run of an unchanged scikit-learn diabetes regression example. It comes from my acceptance run, which I'll come back to. I've unzipped the exported report and opened it straight from disk. The app isn't running, and this laptop is offline.
+> Here is a completed run of an unchanged scikit-learn diabetes regression example. It comes from my acceptance run. I've unzipped the exported report and opened it straight from disk. The app isn't running, and this laptop is offline.
 >
-> The second question asks for the test mean squared error. The candidate answer is two thousand five hundred forty-eight point zero seven. <!-- [ACC-JSON] runs → completed answers 938.24 / 2548.07 / 0.47; COMPLETED/artifacts/step-003.stdout.txt line 3 --> I click its citation, and it opens the retained standard output at line three: "Mean squared error: 2548.07". I can check the metric, the value and the context myself, instead of trusting a generated sentence.
+> The second question asks for the test mean squared error. The candidate answer is two thousand five hundred forty-eight point zero seven. <!-- [ACC-JSON] runs → completed answers 938.24 / 2548.07 / 0.47; COMPLETED/artifacts/step-003.stdout.txt line 3 --> I click its citation, and it opens the retained output at line three. I can check the metric, value and context myself, instead of trusting a generated sentence.
 >
 > Next, source integrity. The audit checked all four inventoried input files against their hashes, and none changed. <!-- COMPLETED/source-audit.json: checked_files 4, unchanged true -->
 >
@@ -108,21 +110,21 @@ network); `docs/video-demo-production.md` "Product story".*
 
 *Optional insert (2–3 s, no extra narration):* the midpoint app's review screen
 (`deliverables/online-review-v10.png`) to show that the same review fields exist in the
-authenticated app. Label it "Development host, earlier run (v10)" so it is not confused with
-the acceptance run.
+authenticated app. Keep the label "Development host, earlier run (v10)" visible for the whole insert. It shows
+that the review fields exist, not the v11 `automated` reviewer state; use the v11 export for that.
 
 *Sources: [ACC] Mac mini table, "Completed run" row; [ACC] "Reviews are automated, not human";
 COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
 
 ---
 
-## Scene 4 — A blocked run with partial evidence (1:53–2:43)
+## Scene 4 — A blocked run with partial evidence (1:51–2:39)
 
 **Narration**
 
 > Not every reproduction finishes, and a failure should still be useful. This second project is a small fixture I wrote for acceptance testing; it isn't real science. It prints some internal results, then tries to download a data file its release left out, and the offline sandbox makes that fail.
 >
-> ReproScout marks the run blocked and gives no answer, but it keeps the partial output and the error traceback. blocker dot json names the cause, an offline dependency. It cites line forty-three of the error output, the URL error, <!-- BLOCKED/blocker.json evidence line_start 43; [ACC] "Blocked run" row --> and it proposes a next action: provide the missing data in a newly prepared input, and keep this attempt. The source audit still shows the inputs unchanged.
+> ReproScout marks the run blocked and gives no answer, but it keeps the partial output and the error traceback. blocker dot json names the cause, an offline dependency, cites the URL error on line forty-three, <!-- BLOCKED/blocker.json evidence line_start 43; [ACC] "Blocked run" row --> and proposes a next action: provide the missing data in a newly prepared input, and keep this attempt. The source audit still shows the inputs unchanged.
 
 **On screen**
 
@@ -145,15 +147,15 @@ COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
 
 ---
 
-## Scene 5 — End-to-end acceptance (2:43–3:42)
+## Scene 5 — End-to-end acceptance (2:39–3:38)
 
 **Narration**
 
 > You asked for one clean install and review on the intended host. I wrote a driver that follows the README on a fresh machine, then uses only the app's web API: import, run, review, export, restart, and check the exports offline.
 >
-> On the documented target, a fresh GitHub-hosted Ubuntu runner, the locked install, the doctor check, all one hundred sixty-three tests and the image pull passed. <!-- [GH-JSON] tests.counts.passed = 163; [ACC] GitHub runner table "Passed" row --> Then the first model call failed. My model gateway, MIT Parley, is only reachable inside MIT. So the run stopped there, before the blocked example, and spent nothing. <!-- [ACC] GitHub table "Why it stopped": 0 settled calls, $0 spent -->
+> On the documented target, a fresh GitHub-hosted Ubuntu runner, the locked install, the doctor check, all one hundred sixty-three tests and the image pull passed. <!-- [GH-JSON] tests.counts.passed = 163; [ACC] GitHub runner table "Passed" row --> Then the first model call failed. My model gateway, MIT Parley, is only reachable inside MIT. So the run stopped there, before the blocked example, with zero settled model calls. <!-- [GH-JSON] runs.completed.model_calls = 0; cost_estimated_usd = 0.0; worker log records one unsettled request; actual charges unverified -->
 >
-> I then ran the same driver inside MIT, on a Mac mini, with the Linux containers emulated. All forty-one gates passed in a single attempt, including the blocked run and the restart. <!-- [ACC-JSON] status passed, 41 gates; [ACC] Mac mini table "Status" row --> That isn't the documented target, and one attempt isn't a reliability measurement.
+> I then ran the same driver inside MIT, on a Mac mini, with the Linux containers emulated. All forty-one gates passed in a single attempt, including the blocked run. <!-- [ACC-JSON] status passed, 41 gates; [ACC] Mac mini table "Status" row --> That isn't the documented target, and one attempt isn't a reliability measurement.
 
 **On screen**
 
@@ -161,7 +163,7 @@ COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
    panels side by side:
    - **Left — GitHub runner 46333721931 (documented target):** the GitHub Actions run page or
      the [ACC] table. Highlight the "Passed" row (uv sync, doctor, pytest 163 passed, image pull),
-     then the "Why it stopped" row (`APIConnectionError`, `terminal_network_failure`, $0).
+     then the "Why it stopped" row (`APIConnectionError`, `terminal_network_failure`), with a caption: "0 settled calls; $0 estimated usage cost; actual charges unverified".
      Badge: "failed — provider unreachable".
    - **Right — Mac mini, MIT network (not the documented target):**
      `reports/intended-host-acceptance-v11.json` in an editor or GitHub's JSON view.
@@ -177,11 +179,15 @@ show"; [ACC-JSON]; [GH-JSON].*
 
 ---
 
-## Scene 6 — Independent reviewer study (3:42–4:18)
+## Scene 6 — Independent reviewer study (3:38–4:15)
 
 `[[STUDY RESULTS — fill after sessions]]`
 
-Choose **one** of the two alternatives below and delete the other. Fill every `«…»` only from
+Choose **one** of the two alternatives below and delete the other. Count only independent
+researchers who did not build ReproScout; keep author self-walkthroughs separate. Report
+assistance from the session log, and say "no help" only if there were no substantive hints.
+Cite `reports/independent-review-study.json` for sample and outcome counts; use the generated
+study document for interpretation. Fill every `«…»` only from
 `docs/independent-review-study.md` once `scripts/summarize_review_study.py` has written real
 results, and cite that file next to each number. Then re-time this scene.
 
@@ -189,7 +195,7 @@ results, and cite that file next to each number. Then re-time this scene.
 
 **Narration (≈ 80 words)**
 
-> You also asked whether independent researchers can use these reports. I gave «N» researcher«s» who did not build ReproScout only the offline report pack: five cases, the instructions, and no help from me. <!-- deliverables/review-study/participant-instructions.md: Case 1 to Case 5; N from docs/independent-review-study.md --> «Result: how many found the cited evidence, and how many rejected or questioned the case with an unsupported interpretation.» The biggest sticking point was «X», and I changed «Y». With «N» participant«s», this is formative. It finds problems; it does not show that ReproScout makes review faster or more accurate.
+> You also asked whether independent researchers can use these reports. I gave «N» researcher«s» who did not build ReproScout only the offline report pack: five cases, the instructions, and «no help from me / only the hints recorded in the log». <!-- deliverables/review-study/participant-instructions.md: Case 1 to Case 5; N from docs/independent-review-study.md --> «Result: how many found the cited evidence, and how many rejected or questioned the case with an unsupported interpretation.» The biggest sticking point was «X», and I changed «Y». With «N» participant«s», this is formative. It finds problems; it does not show that ReproScout makes review faster or more accurate.
 
 **On screen**
 
@@ -218,11 +224,11 @@ unsupported-interpretation case, because the case key is kept private until sess
 
 ---
 
-## Scene 7 — Scope and limits (4:18–4:40)
+## Scene 7 — Scope and limits (4:15–4:36)
 
 **Narration**
 
-> To be clear about scope: ReproScout is an evidence-linked review workflow for prepared projects. It doesn't reproduce arbitrary papers automatically, it isn't publicly hosted yet, and I haven't shown that it makes researchers faster or more accurate. Earlier lesson experiments did not establish a benefit and are kept as historical research.
+> On scope: ReproScout is an evidence-linked review workflow for prepared projects. It doesn't reproduce arbitrary papers automatically, it isn't publicly hosted yet, and I haven't shown that it makes researchers faster or more accurate. Earlier lesson experiments did not establish a benefit and are kept as historical research.
 
 **On screen**
 
@@ -240,7 +246,7 @@ unsupported-interpretation case, because the case key is kept private until sess
 
 ---
 
-## Scene 8 — Close (4:40–4:58)
+## Scene 8 — Close (4:36–4:54)
 
 **Narration**
 
@@ -276,10 +282,11 @@ provider); `audits/aris/RESULT_TO_CLAIM.md` R2 "Next" (negative integration case
 **1. Why didn't the GitHub run complete?**
 Everything before the model call passed on the GitHub runner: the locked install, `doctor`, 163
 tests, the frontend rebuild and the image pull. The first model call failed with a connection
-error because MIT Parley is only reachable from the MIT network, so the run stopped with nothing
-spent and the blocked example never ran. A full pass on that runner needs a provider it can
+error because MIT Parley is only reachable from the MIT network, so the blocked example never ran.
+The ledger recorded zero settled calls and zero estimated model cost, with one unsettled request;
+actual provider charges were not verified. A full pass on that runner needs a provider it can
 reach; that is the next acceptance step.
-<!-- [ACC] GitHub runner table; [GH-JSON] -->
+<!-- [ACC] GitHub runner table; [GH-JSON] runs.completed.model_calls = 0, cost_estimated_usd = 0.0; github-46333721931/worker-sklearn-diabetes-ols-102.log (one unsettled request, charges unverified) -->
 
 **2. Why does the Mac mini run count for anything if it isn't the target?**
 It shows that the whole import → run → review → export → restart path works against the real
@@ -333,12 +340,19 @@ negative tests of the execution boundary, such as modified files, injected argum
 citations. A new lesson experiment is worth doing only with a fresh, unexposed cohort.
 <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Next", R1 "Next experiment"; FINAL_STRETCH_PLAN.md "Deferred" -->
 
+**Short follow-ups, if asked**
+
+- *Was the Mac install a cold install?* It used a fresh clone and virtual environment with a
+  warm uv download cache. <!-- docs/intended-host-acceptance.md "Scope of what has been shown" and Mac mini table -->
+- *Do the hashes prove the inputs never changed during execution?* They were checked before
+  dispatch and audited afterward; this does not prove continuous immutability.
+  <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Not supported" -->
+
 ---
 
 ## Recordings and inputs needed from the author
 
-1. **Merge PR #2** (`Wuhubing/mit-network-acceptance`) so [ACC], [ACC-JSON], [GH-JSON] and
-   [EXPORTS] are on `main` before recording.
+1. **Use the merged evidence.** PR #2 is already on main at `2d06265`; record [ACC], [ACC-JSON], [GH-JSON] and [EXPORTS] from that revision or a descendant.
 2. **Screen recordings to capture** (1920 × 1080):
    - Scene 3: COMPLETED `report.html` opened from disk with Wi-Fi off; click the Q2 citation to
      `step-003.stdout.txt.html#L3`; scroll to source integrity and the automated review line.
