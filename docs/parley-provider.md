@@ -136,8 +136,10 @@ Reproduce them with `scripts/measure_count_estimate.py`. The raw data are in
 
 - **Ratios:** the minimum estimate/actual ratio was 1.89. In every text sample the raw
   JSON token count alone was already at least 1.16× actual.
-- **Cached tokens:** no sample reported any; `input_tokens_cache_read` and
-  `input_tokens_cache_write` were `None`, which `budget.py` treats as 0.
+- **Cached tokens:** five samples reported no cached input. Controlled turn 2 reported
+  1,024 cache-read tokens plus 165 uncached input tokens; the table's actual input is
+  their sum, 1,189. No sample reported cache-write tokens (`None`, which `budget.py`
+  treats as 0).
 - **Encrypted reasoning:** no sample carried an encrypted reasoning item, because the
   first turns produced 0 reasoning tokens.
 - **Tests:** `tests/test_request_count_estimate.py` asserts these recorded results. It
