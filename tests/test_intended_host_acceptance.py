@@ -144,7 +144,7 @@ def blocked_export(tmp_path, stdout=None, omit=(), reviewed=("q1", "q2"), audit_
         "execution-ledger.json": [
             {
                 "operation": "execute_author",
-                "path": "/code/a.py",
+                "path": acceptance.BLOCKED_SCRIPT,
                 "status": "started",
                 "execution_id": 1,
             },
@@ -183,7 +183,9 @@ def test_export_inspection_accepts_complete_blocked_evidence(tmp_path):
     assert contents["inventory_matches_import"] and contents["audit_matches_inventory"]
     assert contents["review_complete"] and contents["review_kind"] == "automated"
     evidence = acceptance.inspect_blocked_execution(run)
-    assert evidence["failed_original_executions"] == [{"execution_id": 1, "path": "/code/a.py"}]
+    assert evidence["failed_original_executions"] == [
+        {"execution_id": 1, "path": acceptance.BLOCKED_SCRIPT}
+    ]
     assert evidence["stdout_nonempty"] and evidence["stdout_markers_missing"] == []
     assert evidence["blocker_execution_failed"]
     assert evidence["blocker_evidence"] == evidence["blocker_evidence_on_signature"] == 1
@@ -219,7 +221,7 @@ def test_blocked_inspection_rejects_output_from_a_successful_execution(tmp_path)
     ledger[1]["status"] = "succeeded"
     write_json(run / "execution-ledger.json", ledger)
     evidence = acceptance.inspect_blocked_execution(run)
-    assert evidence["failed_stdout_artifacts"] == [] and evidence["stderr_signature_lines"] == []
+    assert evidence["stdout_artifacts"] == [] and evidence["stderr_signature_lines"] == []
     assert not evidence["blocker_execution_failed"]
 
 
@@ -502,3 +504,151 @@ def test_driver_api_calls_import_review_export_and_link_check(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_report_fails_when_only_an_exported_inventory_hash_changes(tmp_path):
+    """Review probe 1: same filenames, different SHA-256 values."""
+    run = blocked_export(tmp_path / "run")
+    manifest = json.loads((run / "manifest.json").read_text())
+    for entry in manifest["input_inventory"]:
+        entry["sha256"] = "f" * 64
+    write_json(run / "manifest.json", manifest)
+    contents = acceptance.inspect_export(run, INVENTORY, blocked=True)
+    assert not contents["inventory_matches_import"]
+    assert contents["inventory_entries_differing"] == sorted(e["path"] for e in INVENTORY)
+
+    def change(m):
+        m["runs"]["blocked"]["export_contents"] = contents
+
+    assert failures_after(tmp_path, change) == {"blocked_export_inventory_matches_import"}
+
+
+def test_inventory_rejects_duplicates_missing_hashes_and_changed_metadata(tmp_path):
+    assert acceptance.inventory_by_path(INVENTORY + INVENTORY[:1]) is None
+    assert acceptance.inventory_by_path([{"path": "code/a.py"}]) is None
+    assert acceptance.inventory_by_path([]) is None
+    run = blocked_export(tmp_path)
+    sized = [{**e, "bytes": 10} for e in INVENTORY]
+    assert not acceptance.inspect_export(run, sized)["inventory_matches_import"]
+
+
+def test_candidate_links_must_target_each_cited_line(tmp_path):
+    """Review probe 2: three citations into one file, but only line 1 is linked."""
+    run = tmp_path / "run"
+    (run / "artifacts").mkdir(parents=True)
+    name = "artifacts/out.txt"
+    (run / name).write_text("a\nb\nc\nd\n")
+    (run / (name + ".html")).write_text("".join(f'<span id="L{i}"></span>' for i in range(1, 5)))
+    cited = {
+        f"q{n}": {
+            "candidate": {
+                "value": n,
+                "evidence": [{"artifact": name, "line_start": n, "line_end": n}],
+            }
+        }
+        for n in (1, 3, 4)
+    }
+    write_json(run / "review-assessment.json", {"questions": cited})
+    (run / "report.html").write_text(
+        "".join(f'<a href="{name}.html#L{n}">x</a>' for n in (1, 3, 4))
+    )
+    full = acceptance.check_citations(run)
+    assert full["candidate_citations"] == full["candidate_citations_linked_from_report"] == 3
+    # Only line 1 linked; a wrong-line link and bare text for lines 3/4 must not count.
+    (run / "report.html").write_text(
+        f'<a href="{name}.html#L1">x</a><a href="{name}.html#L2">wrong</a>'
+        f"<p>{name}.html#L3 {name}.html#L4</p>"
+    )
+    partial = acceptance.check_citations(run)
+    assert partial["candidate_citations_linked_from_report"] == 1
+
+    def change(m):
+        m["runs"]["completed"]["citations"].update(
+            candidate_citations=partial["candidate_citations"],
+            candidate_citations_linked_from_report=partial[
+                "candidate_citations_linked_from_report"
+            ],
+        )
+
+    assert failures_after(tmp_path, change) == {"completed_candidate_citations_linked"}
+
+
+def test_blocker_evidence_must_belong_to_the_blockers_execution(tmp_path):
+    """Review probe 3: two failed executions; blocker names 2, evidence belongs to 1."""
+    run = blocked_export(tmp_path / "run")
+    ledger = json.loads((run / "execution-ledger.json").read_text())
+    ledger += [
+        {
+            "operation": "execute_author",
+            "path": acceptance.BLOCKED_SCRIPT,
+            "status": "started",
+            "execution_id": 2,
+        },
+        {"operation": "execute_author", "execution_id": 2, "status": "failed"},
+    ]
+    write_json(run / "execution-ledger.json", ledger)
+    blocker = json.loads((run / "blocker.json").read_text())
+    blocker["execution_id"] = 2
+    write_json(run / "blocker.json", blocker)
+    evidence = acceptance.inspect_blocked_execution(run)
+    assert evidence["blocker_execution_failed"] and evidence["stdout_artifacts"] == []
+    assert evidence["blocker_evidence_on_signature"] == 0
+
+    def change(m):
+        m["runs"]["blocked"]["blocked_evidence"] = evidence
+
+    assert failures_after(tmp_path, change) == {
+        "blocked_partial_stdout_retained",
+        "blocked_stderr_signature_retained",
+    }
+
+
+def test_blocker_execution_must_be_the_fixture_script(tmp_path):
+    evidence = acceptance.inspect_blocked_execution(
+        blocked_export(tmp_path / "run"), script="/code/other.py"
+    )
+    assert not evidence["blocker_execution_is_fixture_script"]
+
+    def change(m):
+        m["runs"]["blocked"]["blocked_evidence"] = evidence
+
+    assert failures_after(tmp_path, change) == {"blocked_failed_original_execution"}
+
+
+def test_provider_config_records_host_and_counting_but_never_the_key(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-secret-value-1234567890")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://parley.api.mit.edu/v1")
+    monkeypatch.setenv("REPROSCOUT_REQUEST_COUNTING", "local_conservative_estimate")
+    config = acceptance.provider_config()
+    assert config["base_url_host"] == "parley.api.mit.edu"
+    assert config["request_counting"] == "local_conservative_estimate"
+    assert "sk-test" not in json.dumps(config)
+    env = acceptance.quiet_env()
+    assert "OPENAI_API_KEY" not in env
+    assert env["OPENAI_BASE_URL"] == "https://parley.api.mit.edu/v1"
+    assert env["REPROSCOUT_REQUEST_COUNTING"] == "local_conservative_estimate"
+    monkeypatch.delenv("OPENAI_BASE_URL")
+    monkeypatch.delenv("REPROSCOUT_REQUEST_COUNTING")
+    default = acceptance.provider_config()
+    assert default["base_url_host"] is None and default["base_url_default"]
+    assert default["request_counting"] == acceptance.DEFAULT_COUNTING
+
+
+def test_tiktoken_prewarm_exports_cache_dir_under_runner_temp(tmp_path, monkeypatch):
+    monkeypatch.delenv("TIKTOKEN_CACHE_DIR", raising=False)
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "runner"))
+    calls = []
+
+    def fake(name, command, evidence, timeout=900, **kwargs):
+        calls.append((command, dict(acceptance.quiet_env())))
+        cache = Path(acceptance.os.environ["TIKTOKEN_CACHE_DIR"])
+        (cache / "encoding-file").write_text("x")
+        return {"exit_code": 0, "seconds": 0.1, "stdout": "o200k_base 200019\n"}
+
+    monkeypatch.setattr(acceptance, "run_command", fake)
+    result = acceptance.prewarm_tiktoken(tmp_path / "evidence", tmp_path / "scratch")
+    assert acceptance.os.environ["TIKTOKEN_CACHE_DIR"] == str(tmp_path / "runner/tiktoken-cache")
+    assert result["exit_code"] == 0 and result["cache_files"] == 1
+    assert result["cache_dir_under_runner_temp"] and result["encoding"].startswith("o200k_base")
+    assert "o200k_base" in calls[0][0][-1]
+    assert calls[0][1]["TIKTOKEN_CACHE_DIR"] == str(tmp_path / "runner/tiktoken-cache")

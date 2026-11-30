@@ -76,6 +76,8 @@ BLOCKER_SIGNATURE = re.compile(
     r"|network is unreachable)",
     re.IGNORECASE,
 )
+BLOCKED_SCRIPT = "/code/external_validation.py"
+DEFAULT_COUNTING = "native_full_responses_request"
 TELEMETRY_FIELDS = ("model_calls", "cost_estimated_usd", "cost_uncached_upper_usd")
 
 
@@ -370,11 +372,16 @@ def check_citations(run_dir: Path) -> dict:
         opened += 1
     partial = assessment.get("partial_artifacts", [])
     unlinked = [p for p in partial if quote(p) + ".html" not in report_html]
-    candidate_links = sum(
-        1
-        for source, _, ev in cited
-        if source == "candidate" and quote(ev.get("artifact", "")) + ".html#L" in report_html
-    )
+    hrefs = set(_parse(run_dir / "report.html").refs)
+
+    def linked(ev):
+        name = ev.get("artifact", "")
+        if Path(name).suffix.lower() in (".png", ".jpg", ".jpeg", ".gif"):
+            return quote(name) in hrefs
+        # Each cited line needs its own exact link; another line of the same file is not enough.
+        return f"{quote(name)}.html#L{ev.get('line_start')}" in hrefs
+
+    candidate_links = sum(1 for source, _, ev in cited if source == "candidate" and linked(ev))
     return {
         "citations": len(cited),
         "opened": opened,
@@ -400,6 +407,20 @@ def _text(path: Path) -> str:
         return ""
 
 
+def inventory_by_path(entries) -> dict | None:
+    """Map path -> complete entry; None if any path is duplicated or lacks a valid SHA-256."""
+    result = {}
+    for entry in entries or []:
+        path = entry.get("path") if isinstance(entry, dict) else None
+        sha = entry.get("sha256") if isinstance(entry, dict) else None
+        if not isinstance(path, str) or path in result:
+            return None
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            return None
+        result[path] = entry
+    return result or None
+
+
 def inspect_export(run_dir: Path, imported_inventory: list, blocked: bool = False) -> dict:
     """Required files, input audit versus the imported inventory, and review coverage."""
     required = REQUIRED_EXPORT_FILES + (("blocker.json",) if blocked else ())
@@ -407,20 +428,29 @@ def inspect_export(run_dir: Path, imported_inventory: list, blocked: bool = Fals
     manifest = _json(run_dir / "manifest.json") or {}
     audit = _json(run_dir / "source-audit.json") or {}
     assessment = _json(run_dir / "review-assessment.json") or {}
-    expected_paths = sorted(e.get("path") for e in imported_inventory or [])
-    exported_paths = sorted(e.get("path") for e in manifest.get("input_inventory") or [])
+    expected = inventory_by_path(imported_inventory)
+    exported = inventory_by_path(manifest.get("input_inventory"))
+    expected_count = len(expected) if expected else 0
+    # Import preserves inventory entries verbatim: path, sha256, bytes and role must all match.
+    differing = sorted(
+        path
+        for path in set(expected or {}) | set(exported or {})
+        if (expected or {}).get(path) != (exported or {}).get(path)
+    )
     questions = sorted(manifest.get("questions") or {})
     review = assessment.get("manual_review") or {}
     reviewed = sorted(set(review.get("questions") or {}) & set(questions))
     return {
         "missing_required_files": missing,
-        "inventory_files": len(expected_paths),
-        "inventory_matches_import": bool(expected_paths) and expected_paths == exported_paths,
+        "inventory_files": expected_count,
+        "inventory_valid": expected is not None and exported is not None,
+        "inventory_entries_differing": differing,
+        "inventory_matches_import": expected is not None and exported is not None and not differing,
         "audit_unchanged": audit.get("unchanged"),
         "audit_checked_files": audit.get("checked_files"),
         "audit_changed_or_missing": audit.get("changed_or_missing"),
         "audit_matches_inventory": audit.get("unchanged") is True
-        and audit.get("checked_files") == len(expected_paths) > 0
+        and audit.get("checked_files") == expected_count > 0
         and audit.get("changed_or_missing") == [],
         "questions": len(questions),
         "reviewed_questions": len(reviewed),
@@ -429,8 +459,10 @@ def inspect_export(run_dir: Path, imported_inventory: list, blocked: bool = Fals
     }
 
 
-def inspect_blocked_execution(run_dir: Path, markers=BLOCKED_STDOUT_MARKERS) -> dict:
-    """Partial stdout and blocker stderr must both come from a failed original execution."""
+def inspect_blocked_execution(
+    run_dir: Path, markers=BLOCKED_STDOUT_MARKERS, script=BLOCKED_SCRIPT
+) -> dict:
+    """Partial stdout and cited stderr must come from the blocker's own failed execution."""
     ledger = _json(run_dir / "execution-ledger.json") or []
     artifacts = _json(run_dir / "artifact-index.json") or {}
     blocker = _json(run_dir / "blocker.json") or {}
@@ -446,13 +478,16 @@ def inspect_blocked_execution(run_dir: Path, markers=BLOCKED_STDOUT_MARKERS) -> 
         and e.get("status") == "failed"
         and e.get("execution_id") in started
     )
+    target = blocker.get("execution_id")
+    target = target if target in failed else None
 
     def outputs(kind):
         return {
             name: meta
             for name, meta in artifacts.items()
-            if meta.get("kind") == kind
-            and meta.get("execution_id") in failed
+            if target is not None
+            and meta.get("kind") == kind
+            and meta.get("execution_id") == target
             and meta.get("verified_execution") is False
         }
 
@@ -474,12 +509,15 @@ def inspect_blocked_execution(run_dir: Path, markers=BLOCKED_STDOUT_MARKERS) -> 
     ]
     return {
         "failed_original_executions": [{"execution_id": i, "path": started[i]} for i in failed],
-        "failed_stdout_artifacts": sorted(stdout),
+        "blocker_execution_id": blocker.get("execution_id"),
+        "blocker_execution_failed": target is not None,
+        "blocker_execution_path": started.get(target),
+        "blocker_execution_is_fixture_script": target is not None and started[target] == script,
+        "stdout_artifacts": sorted(stdout),
         "stdout_nonempty": bool(stdout_text.strip()),
         "stdout_markers_missing": [m for m in markers if m not in stdout_text],
-        "failed_stderr_artifacts": sorted(stderr),
+        "stderr_artifacts": sorted(stderr),
         "stderr_signature_lines": signature,
-        "blocker_execution_failed": blocker.get("execution_id") in failed,
         "blocker_evidence": len(blocker.get("evidence") or []),
         "blocker_evidence_on_signature": len(on_signature),
     }
@@ -675,12 +713,13 @@ def build_report(m: dict) -> dict:
         evidence = blocked.get("blocked_evidence") or {}
         gate(
             "blocked_failed_original_execution",
-            bool(evidence.get("failed_original_executions")),
+            evidence.get("blocker_execution_failed") is True
+            and evidence.get("blocker_execution_is_fixture_script") is True,
         )
         gate(
             "blocked_partial_stdout_retained",
             evidence.get("stdout_nonempty") is True
-            and bool(evidence.get("failed_stdout_artifacts"))
+            and bool(evidence.get("stdout_artifacts"))
             and evidence.get("stdout_markers_missing") == [],
         )
         gate(
@@ -734,6 +773,8 @@ def build_report(m: dict) -> dict:
         "frontend": m.get("frontend"),
         "image": _strip(m.get("image")),
         "fixture_probe": m.get("fixture_probe"),
+        "provider": m.get("provider"),
+        "tiktoken_prewarm": m.get("tiktoken_prewarm"),
         "server_starts": m.get("server_starts", []),
         "server_stops": m.get("server_stops", []),
         "runs": runs,
@@ -818,6 +859,10 @@ def fixture_probe(evidence: Path, image: str, scratch: Path) -> dict:
                 target.write_bytes(archive.extractfile(member).read())
     command = ["docker", "run", "--rm", "--platform", "linux/amd64", "--network", "none"]
     command += ["--cap-drop", "ALL", "--security-opt", "no-new-privileges:true"]
+    # Same resource limits and environment as the product sandbox (sandbox.py).
+    command += ["--init", "--pids-limit", "128", "--memory", "2g", "--cpus", "2"]
+    for setting in ("OPENBLAS_NUM_THREADS=1", "OMP_NUM_THREADS=1", "PYTHONIOENCODING=utf-8"):
+        command += ["-e", setting]
     command += ["-v", f"{folder / 'code'}:/code:ro", "--tmpfs", "/results", "--tmpfs", "/data"]
     command += ["-w", "/code", image, "python", "/code/external_validation.py"]
     record = run_command("fixture-probe", command, evidence, 180)
@@ -830,6 +875,48 @@ def fixture_probe(evidence: Path, image: str, scratch: Path) -> dict:
             line.strip() for line in stderr.splitlines() if BLOCKER_SIGNATURE.match(line.strip())
         ],
         "gating": False,
+    }
+
+
+def provider_config() -> dict:
+    """Non-secret provider settings inherited by the server and controller (never the key)."""
+    base = os.environ.get("OPENAI_BASE_URL")
+    model = None
+    try:
+        model = json.loads((ROOT / "configs/pilot.json").read_text()).get("model")
+    except (OSError, ValueError):
+        pass
+    return {
+        "base_url_host": urlsplit(base).hostname if base else None,
+        "base_url_default": not base,
+        "request_counting": os.environ.get("REPROSCOUT_REQUEST_COUNTING") or DEFAULT_COUNTING,
+        "request_counting_explicit": bool(os.environ.get("REPROSCOUT_REQUEST_COUNTING")),
+        "model": model,
+        "cost_basis": "OpenAI list price from configs/pilot.json; provider billing may differ",
+        "credential_present": bool(os.environ.get("OPENAI_API_KEY")),
+    }
+
+
+def prewarm_tiktoken(evidence: Path, scratch: Path) -> dict:
+    """Host-side: fetch the o200k_base encoding before the server starts.
+
+    The local conservative estimate needs it; the offline author sandbox never does.
+    The cache directory is exported to the server and lives only for this run.
+    """
+    if not os.environ.get("TIKTOKEN_CACHE_DIR"):
+        base = Path(os.environ.get("RUNNER_TEMP") or scratch)
+        os.environ["TIKTOKEN_CACHE_DIR"] = str(base / "tiktoken-cache")
+    cache = Path(os.environ["TIKTOKEN_CACHE_DIR"])
+    cache.mkdir(parents=True, exist_ok=True)
+    code = "import tiktoken; e = tiktoken.get_encoding('o200k_base'); print(e.name, e.n_vocab)"
+    record = run_command("tiktoken-prewarm", ["uv", "run", "python", "-c", code], evidence, 180)
+    return {
+        "exit_code": record["exit_code"],
+        "seconds": record["seconds"],
+        "encoding": first_line(record),
+        "cache_files": len([p for p in cache.iterdir() if p.is_file()]),
+        "cache_dir_under_runner_temp": bool(os.environ.get("RUNNER_TEMP"))
+        and cache.resolve().is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
     }
 
 
@@ -1074,6 +1161,12 @@ def main(argv=None) -> int:
             if m["image"]["exit_code"] != 0:
                 raise AcceptanceError("Pinned image pull failed; see commands/docker-pull.*")
             m["fixture_probe"] = fixture_probe(evidence, image, scratch)
+
+        m["provider"] = provider_config()
+        if m["provider"]["request_counting"] != DEFAULT_COUNTING:
+            m["tiktoken_prewarm"] = prewarm_tiktoken(evidence, scratch)
+            if m["tiktoken_prewarm"]["exit_code"] != 0:
+                raise AcceptanceError("tiktoken o200k_base prewarm failed; see commands/")
 
         server = Server(workspace, evidence / "server-1.log")
         m["server_starts"].append(server.start())
