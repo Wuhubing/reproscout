@@ -1,4 +1,4 @@
-# MIT Parley provider and the opt-in conservative token estimate
+# MIT Parley provider and the opt-in local token estimate
 
 The intended-host GitHub Actions acceptance run uses an MIT Parley key
 (`https://parley.api.mit.edu/v1`) instead of an OpenAI key. Parley is
@@ -28,59 +28,144 @@ REPROSCOUT_REQUEST_COUNTING=local_conservative_estimate
   an endpoint failure still refuses generation.
 - Any other value fails loudly with `Unknown REPROSCOUT_REQUEST_COUNTING`. The check
   runs before a run directory is created.
-- In estimate mode, the run's `config.json` records
-  `"request_counting": "local_conservative_estimate"`. Every request check and settled
-  call in `budget.json` records `count_method: "local_conservative_estimate"`, the
-  encoding, the multiplier, the margin and the per-image bound. Settled calls also record
-  `estimate_minus_actual_input_tokens` and `estimate_to_actual_ratio`.
+- In estimate mode, the following records name the method:
+  - The run's `config.json` records `"request_counting": "local_conservative_estimate"`.
+  - Both `summary.json` paths, the success path and the runner-exception path, record
+    `request_counting`, a short note on the method and a `pricing_basis` statement.
+  - `report.html` shows the same information and links the per-call ledger
+    (`budget.json`).
+  - Every request check, count failure and settled call in `budget.json` records
+    `count_method`. Successful counts also record the encoding, the multiplier, the
+    margin, the image allowance and structural counts of any encrypted reasoning items.
+  - Settled calls also record `estimate_minus_actual_input_tokens` and
+    `estimate_to_actual_ratio`.
 
-## The estimate
+  In native mode none of these extra fields appear.
+
+## The estimate, and what it does not guarantee
 
 `src/reproscout/request_count.py::conservative_estimate` works on the same `wire`
-request that native counting would send:
+request (input, tools, reasoning) that native counting would send:
 
-1. Inline `data:image/...` payloads are removed. Each image is charged a fixed bound of
-   **3000 tokens**. `view_image` thumbnails images to at most 1024×1024, and the bound
-   covers both patch-based billing (≤1536 patches × 1.62 = 2489) and tile-based
-   billing (≤85 + 170×16 = 2805). Other inline media, file inputs and audio inputs are
-   refused because they cannot be bounded.
+1. Only typed `input_image` parts inside `input` are treated as images. Their
+   `image_url` is removed from the text and replaced by a fixed allowance of **3000
+   tokens** each. Every other string is tokenized normally, including message text,
+   tool arguments, tool outputs and tool schemas, and text that happens to start with
+   `data:`. Actual `input_file` and `input_audio` items are refused.
 2. The canonical JSON (`sort_keys=True`) is tokenized with tiktoken `o200k_base`.
 3. estimate = ceil(raw × **1.25**) + **512** + images × 3000.
 
-The budget then adds its existing `token_count_margin` (2048) on top, as it does in
-native mode. After each call, the existing reconciliation compares the estimate with
-the provider's `usage`. If actual input exceeds the bound, the run stops.
+**This is an empirical estimate, not a proven bound.** It was observed to exceed actual
+usage only in the specific setting measured below:
+
+- gpt-5.4-mini on MIT Parley;
+- ReproScout's base and controlled tool sets;
+- the `view_image` path;
+- six small requests with 592–1,189 actual input tokens.
+
+Nothing guarantees that it never under-reserves for longer tool histories, other
+models, or other providers. If the estimate is too low, ReproScout detects it only
+**after** the call settles: `Budget.settle` stops the run when actual input exceeds the
+counted bound, but by then that call has already been paid for. The budget's existing
+`token_count_margin` (2048) is still added on top, as in native mode.
+
+**Encrypted reasoning is a known limitation.** Encrypted reasoning items from earlier
+turns are tokenized as ciphertext. The provider decodes them and charges its own
+reasoning-token count, and no upper-bound relationship between the two is proven. None
+of the measured samples contained an encrypted reasoning item. The ledger records
+`estimate_encrypted_reasoning_items` and `estimate_encrypted_reasoning_chars` for each
+request, so that runs where reasoning history is present can be audited afterwards.
+
+**The image allowance is specific to the current `view_image` path.**
+
+- `view_image` thumbnails every image to at most 1024×1024 and sends it at the default
+  detail (`auto`).
+- The [OpenAI vision guide](https://developers.openai.com/api/docs/guides/images-vision),
+  checked 2026-11-29, gives the following for gpt-5.4-mini:
+  - 32 px patches;
+  - a 2,500-patch budget for `high` and `auto` (the `low` budget is larger);
+  - a 1.2 multiplier.
+- A 1024×1024 image is therefore at most 32×32 = 1,024 patches × 1.2 = **1,229 tokens**.
+  The 3000-token allowance keeps headroom over that.
+- The estimator refuses images it cannot place on this path: non-inline images, images
+  larger than 1024 px, and any detail level other than `auto`, `low` or `high`.
+- The allowance is not a bound for other models, for unrestricted dimensions, or for
+  `original` detail.
 
 `o200k_base` is loaded by tiktoken, which inspect-ai already depends on. On first use
 tiktoken downloads the encoding file from `openaipublic.blob.core.windows.net`, unless
 it is already in `TIKTOKEN_CACHE_DIR`. If that download fails, the count fails and
-generation is refused. Nothing falls back silently.
+generation is refused. Nothing falls back silently. To make a failure easy to diagnose,
+prewarm the cache on the host before the timed run:
 
-## Measured over-estimate ratios (Parley, 2026-11-29)
+```
+uv run python -c 'import tiktoken; tiktoken.get_encoding("o200k_base")'
+```
+
+## Inspect's reasoning-summary probe
+
+This is an existing integration limitation, not part of the estimator. When
+`reasoning_summary` is unset, Inspect 0.3.290's OpenAI provider sends one extra
+`responses.create` capability probe per provider instance (`input="Please say 'hello,
+world'"`, `reasoning.summary="auto"`). The probe has no output cap, and its usage is
+discarded. ReproScout's native mode leaves `reasoning_summary` unset. Historical
+native-count runs may therefore have included one such unmetered probe, outside the
+budget ledger and the call limit.
+
+Estimate mode sets `reasoning_summary="none"`. Each generation is then exactly one
+capped dispatch, and its `reasoning` object (`{"effort": ...}`) matches the counted
+request. `tests/test_request_count_estimate.py` checks this with a mocked dispatch. The
+native configuration is deliberately unchanged.
+
+## Measured samples (Parley, 2026-11-29)
 
 These are real `/responses` calls made through ReproScout's own `bounded_generate`
-(count → reserve → generate → settle) with the project's actual tool schemas. Reproduce
-them with `scripts/measure_count_estimate.py`. The raw data are in
+(count → reserve → generate → settle) with the project's actual tool schemas, in
+estimate mode. The script counted exactly 6 provider requests, so no probe was sent.
+Reproduce them with `scripts/measure_count_estimate.py`. The raw data are in
 `audits/parley-count-estimate.json`.
 
-| Request | Tools | Raw o200k | Estimate | Actual `usage.input_tokens` | Estimate / actual |
+| Request | Tools | Raw o200k | Estimate | Actual input | Estimate / actual |
 |---|---|---:|---:|---:|---:|
 | System + task, turn 1 | base (4) | 792 | 1502 | 592 | 2.54 |
-| Turn 2 with tool call + code result | base (4) | 1319 | 2161 | 991 | 2.18 |
+| Turn 2 with tool call + code result | base (4) | 1364 | 2217 | 1030 | 2.15 |
 | CJK/Spanish + 120 decimals | base (4) | 1387 | 2246 | 1189 | 1.89 |
 | One 768×768 PNG, short text | none | 98 | 3635 | 705 | 5.16 |
 | System + task, turn 1 | controlled (6) | 1123 | 1916 | 793 | 2.42 |
-| Turn 2 with tool call + code result | controlled (6) | 1662 | 2590 | 1189 | 2.18 |
+| Turn 2 with tool call + code result | controlled (6) | 1659 | 2586 | 1189 | 2.17 |
 
-The estimate was at or above actual usage in every sample (minimum 1.89×). Even without
-the multiplier and margin, the raw JSON token count was already ≥1.16× actual in every
-text sample. The tests in `tests/test_request_count_estimate.py` replay these recorded
-samples. No sample reported cached tokens: `input_tokens_cache_read` and
-`input_tokens_cache_write` were `None`, which `budget.py` treats as 0.
+- **Ratios:** the minimum estimate/actual ratio was 1.89. In every text sample the raw
+  JSON token count alone was already at least 1.16× actual.
+- **Cached tokens:** no sample reported any; `input_tokens_cache_read` and
+  `input_tokens_cache_write` were `None`, which `budget.py` treats as 0.
+- **Encrypted reasoning:** no sample carried an encrypted reasoning item, because the
+  first turns produced 0 reasoning tokens.
+- **Tests:** `tests/test_request_count_estimate.py` asserts these recorded results. It
+  does not rerun the estimator on the saved requests.
+- **Earlier round:** an earlier measurement round on the same day ran before the probe
+  was suppressed. It likely sent one extra unmetered probe, so that round made about 8
+  Parley requests rather than the 7 counted.
 
-The cost of over-reserving is that each call reserves roughly 2× its real input. With
-the 60k-token context cap and the default $1 budget, this matters only in very long
-runs.
+## Effect on the CI acceptance budget
+
+The acceptance run allows 10 calls, 300 seconds and $0.10. It inherits a 4,096-token
+output cap, a 60,000-token input limit and the 2,048-token margin.
+
+For an estimate E, each call reserves:
+
+  (E + 2048) × $0.75/M + 4096 × $4.50/M = (E + 2048) × $0.00000075 + $0.018432
+
+For the recorded samples that is $0.021–0.023. On settlement the reservation is
+replaced by the actual cost, so over-estimation does not accumulate across successful
+calls.
+
+- **Cost limit:** early cost denial is possible only near the limit. Native mode is
+  affected too, because both modes reserve the full output cap.
+- **Context limit:** text-only requests hit it once the raw JSON reaches about 45,952
+  o200k tokens, because ceil(1.25 × raw) + 512 + 2048 must be ≤ 60,000.
+
+The retained completed-example run used five calls with native inputs of 886–1,532
+tokens. A trajectory of that size has ample headroom in estimate mode.
 
 ## Pricing caveat
 
@@ -88,11 +173,15 @@ Budget pricing uses OpenAI list prices for gpt-5.4-mini (`configs/pilot.json`:
 $0.75 / $0.075 cached / $4.50 per million input / cached input / output tokens). We could
 not verify Parley's billing because its documentation requires an MIT login. **All cost
 figures for Parley runs are estimates at OpenAI list price and may differ from what
-Parley actually charges.** No Parley-specific prices are assumed. The six measurement
-calls above cost about $0.0049 at OpenAI list price.
+Parley actually charges.** No Parley-specific prices are assumed. The six ledger rows
+above sum to $0.0046 at OpenAI list price.
 
-## Historical experiments
+## Historical artifacts
 
-All frozen experiments and reports under `experiments/**` and `reports/` used native
-`responses.input_tokens.count` against the OpenAI API (`request_counting:
-native_full_responses_request`). The estimate mode does not change or reinterpret them.
+Existing experiments and reports are unchanged, and each keeps the counting method it
+originally recorded:
+
+- Older prepared-v2 runs used the byte-based request guard described in
+  `docs/controller-repair-protocol.md`.
+- Later runs used native `responses.input_tokens.count`.
+- None of the retained artifacts used the new opt-in mode.

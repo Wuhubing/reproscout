@@ -35,7 +35,10 @@ def test_measured_context_and_money_limits_fail_before_dispatch():
     assert poor.request_checks[-1]["status"] == "cost_denied"
 
 
-def test_native_count_includes_tools_and_refuses_fallback():
+def test_native_count_includes_tools_and_refuses_fallback(monkeypatch):
+    # Native-specific: must not inherit an opt-in REPROSCOUT_REQUEST_COUNTING value.
+    monkeypatch.delenv("REPROSCOUT_REQUEST_COUNTING", raising=False)
+
     @tool
     def inspect_file():
         async def execute(path: str) -> str:

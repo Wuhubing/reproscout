@@ -71,8 +71,20 @@ def execute(
                 "Controlled execution requires explicit answer_types for every question"
             )
     counting = counting_mode()  # Unknown values fail loudly before any run is created.
+    provenance = {}
     if counting != NATIVE_COUNTING:
         config["request_counting"] = counting
+        provenance = {
+            "request_counting": counting,
+            "request_counting_note": (
+                "Empirical local token estimate (o200k_base x1.25 + 512, images 3000 each); "
+                "not provider-counted. See docs/parley-provider.md."
+            ),
+            "pricing_basis": (
+                "Costs use OpenAI list prices from the run config; the provider's actual "
+                "charges (e.g. MIT Parley) were not verified and may differ."
+            ),
+        }
     reference_path = manifest.get("answers_path")
     references = json.loads((root / reference_path).read_text()) if reference_path else None
     prepared = root / manifest.get("prepared_path", "data/prepared.tar")
@@ -212,6 +224,7 @@ def execute(
                 "infrastructure_failure": True,
                 "evaluation": {},
                 "infrastructure_reason": "runner_exception; inspect local framework logs",
+                **provenance,
             },
         )
         diagnose(run)
@@ -249,6 +262,7 @@ def execute(
             "Single-run report; see the frozen experiment for cohort comparisons",
             "Artifact validity is not semantic evidence verification",
         ],
+        **provenance,
     }
     network_path = run / "network-events.jsonl"
     events = (

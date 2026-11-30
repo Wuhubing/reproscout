@@ -41,6 +41,25 @@ An existing file reference does not prove correctness; cite actual computed outp
 """
 
 
+def bounded_generation_config(max_output: int, reasoning_effort: str, mode: str):
+    """Generation config; opt-in local estimation also suppresses Inspect's summary probe.
+
+    With ``reasoning_summary=None`` Inspect's OpenAI provider sends an extra, uncapped
+    ``responses.create`` capability probe that is outside the ReproScout ledger. The
+    estimate mode sets ``reasoning_summary="none"`` so that each generation is exactly one
+    dispatch, whose reasoning object matches the counted request. Native mode is left
+    unchanged for compatibility with historical runs.
+    """
+    extra = {"reasoning_summary": "none"} if mode == ESTIMATE_COUNTING else {}
+    return GenerateConfig(
+        max_tokens=max_output,
+        max_retries=0,
+        parallel_tool_calls=False,
+        reasoning_effort=reasoning_effort,
+        **extra,
+    )
+
+
 def build_agent(run: Path, manifest: dict, config: dict, budget: Budget, lessons: str = ""):
     artifacts: dict = {}
     step = 0
@@ -266,22 +285,26 @@ def build_agent(run: Path, manifest: dict, config: dict, budget: Budget, lessons
             before_generation(run)
         if len(budget.calls) >= max_calls:
             raise ValueError("Maximum model calls reached")
-        generation_config = GenerateConfig(
-            max_tokens=budget.max_output,
-            max_retries=0,
-            parallel_tool_calls=False,
-            reasoning_effort=config["reasoning_effort"],
+        mode = counting_mode()
+        generation_config = bounded_generation_config(
+            budget.max_output, config["reasoning_effort"], mode
         )
         try:
             counts = await count_request(
-                get_model(), state.messages, tools, generation_config, run / "network-events.jsonl"
+                get_model(),
+                state.messages,
+                tools,
+                generation_config,
+                run / "network-events.jsonl",
+                mode=mode,
             )
         except Exception as exc:
-            budget.request_checks.append(
-                {"status": "count_failed", "error_type": type(exc).__name__}
-            )
+            failure = {"status": "count_failed", "error_type": type(exc).__name__}
+            if mode == ESTIMATE_COUNTING:
+                failure["count_method"] = mode
+            budget.request_checks.append(failure)
             write_json(run / "budget.json", budget.__dict__)
-            if counting_mode() == ESTIMATE_COUNTING:
+            if mode == ESTIMATE_COUNTING:
                 raise ValueError("Request token estimate failed; generation refused") from exc
             raise ValueError("Native request token counting failed; generation refused") from exc
         try:

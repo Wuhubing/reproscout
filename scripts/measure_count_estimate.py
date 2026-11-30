@@ -1,4 +1,4 @@
-"""Measure the opt-in conservative token estimate against real provider usage.
+"""Measure the opt-in local token estimate against real provider usage.
 
 Drives ReproScout's real ``bounded_generate`` (count -> reserve -> generate -> settle)
 outside Docker with the project's actual tool schemas. Intended for an
@@ -8,7 +8,9 @@ OpenAI-compatible provider without ``/responses/input_tokens`` (e.g. MIT Parley)
     REPROSCOUT_REQUEST_COUNTING=local_conservative_estimate \\
     uv run python scripts/measure_count_estimate.py audits/parley-count-estimate.json
 
-Each request stays below ~2k input tokens and 256 output tokens.
+Each request stays below ~2k input tokens and 256 output tokens. In estimate mode
+ReproScout suppresses Inspect's reasoning-summary probe, so the six generations are
+exactly six provider requests. Results are an empirical sample, not a proof.
 """
 
 import asyncio
@@ -27,6 +29,7 @@ from inspect_ai.model import (
     ChatMessageUser,
     ContentImage,
     ContentText,
+    get_model,
 )
 from PIL import Image
 
@@ -75,6 +78,16 @@ def png(size: int) -> str:
 async def main(out: Path) -> None:
     os.environ.setdefault("INSPECT_EVAL_MODEL", MODEL)
     samples = []
+    client = get_model().api.client.responses
+    dispatch = client.create
+    requests = 0
+
+    async def counted(*args, **kwargs):
+        nonlocal requests
+        requests += 1
+        return await dispatch(*args, **kwargs)
+
+    client.create = counted
     with tempfile.TemporaryDirectory() as tmp:
         for constrained in (False, True):
             run = Path(tmp) / f"run-{int(constrained)}"
@@ -136,6 +149,12 @@ async def main(out: Path) -> None:
                         "estimated_input_tokens": call["estimated_input_tokens"],
                         "estimate_raw_tokens": call["estimate_raw_tokens"],
                         "estimate_image_count": call["estimate_image_count"],
+                        "estimate_encrypted_reasoning_items": call[
+                            "estimate_encrypted_reasoning_items"
+                        ],
+                        "estimate_encrypted_reasoning_chars": call[
+                            "estimate_encrypted_reasoning_chars"
+                        ],
                         "actual_input_tokens": actual,
                         "estimate_to_actual_ratio": call["estimate_to_actual_ratio"],
                         "raw_to_actual_ratio": round(call["estimate_raw_tokens"] / actual, 4),
@@ -146,6 +165,12 @@ async def main(out: Path) -> None:
     result = {
         "model": MODEL,
         "provider_base_url": os.environ.get("OPENAI_BASE_URL", "default"),
+        "measured_on": "2026-11-29",
+        "scope": (
+            "Empirical sample for this model, provider, tool sets and view_image path; "
+            "small requests only; not a never-under-reserve guarantee"
+        ),
+        "provider_requests": requests,
         "samples": samples,
         "min_estimate_to_actual_ratio": min(s["estimate_to_actual_ratio"] for s in samples),
         "all_over_estimate": all(
@@ -165,6 +190,8 @@ async def main(out: Path) -> None:
             s["estimated_input_tokens"],
             s["actual_input_tokens"],
             s["estimate_to_actual_ratio"],
+            s["estimate_encrypted_reasoning_items"],
+            s["estimate_encrypted_reasoning_chars"],
         )
 
 

@@ -1,16 +1,28 @@
-"""Opt-in conservative estimate: explicit selection, over-reservation and ledger records."""
+"""Opt-in local estimate: explicit selection, typed media handling, ledger and dispatch."""
 
 import asyncio
+import base64
+import io
 import json
+import random
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from inspect_ai.model import ChatMessageSystem, ChatMessageUser, ContentImage, GenerateConfig
+from inspect_ai.model import (
+    ChatMessageSystem,
+    ChatMessageUser,
+    ContentImage,
+    GenerateConfig,
+    get_model,
+)
 from inspect_ai.tool import tool
+from PIL import Image
 
+from reproscout.agent import bounded_generation_config
 from reproscout.budget import Budget
+from reproscout.reporting import report
 from reproscout.request_count import (
     COUNTING_ENV,
     ESTIMATE_COUNTING,
@@ -36,6 +48,12 @@ def inspect_file():
         return path
 
     return execute
+
+
+def png(side: int) -> str:
+    stream = io.BytesIO()
+    Image.new("RGB", (side, side), "white").save(stream, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode()
 
 
 def fake_model(counter):
@@ -97,7 +115,7 @@ def test_opt_in_estimate_skips_network_and_records_parameters(monkeypatch):
     counter = AsyncMock()
     messages = [
         ChatMessageSystem(content="You are ReproScout."),
-        ChatMessageUser(content=[ContentImage(image="data:image/png;base64," + "A" * 40000)]),
+        ChatMessageUser(content=[ContentImage(image=png(768))]),
     ]
     result = run(fake_model(counter), messages)
     counter.assert_not_called()
@@ -115,25 +133,110 @@ def test_opt_in_estimate_skips_network_and_records_parameters(monkeypatch):
     assert "native_input_tokens" not in result
 
 
-def test_estimate_refuses_unboundable_media():
-    with pytest.raises(ValueError, match="non-image"):
-        conservative_estimate({"input": [{"file_data": "data:application/pdf;base64,AA"}]})
+def test_literal_data_uri_in_text_is_counted_as_text(monkeypatch):
+    monkeypatch.setenv(COUNTING_ENV, ESTIMATE_COUNTING)
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    payload = "".join(random.Random(42).choices(alphabet, k=20000))
+    text = "data:image/png;base64," + payload
+    result = run(fake_model(AsyncMock()), [ChatMessageUser(content=text)])
+    assert result["estimate_image_count"] == 0
+    # Raw token count must reflect the 20k characters of text (review case: 13,658).
+    assert result["estimate_raw_tokens"] > 10000
+    assert result["estimated_input_tokens"] >= 1.25 * result["estimate_raw_tokens"] + 512
+
+
+def test_ordinary_text_starting_with_data_is_counted(monkeypatch):
+    monkeypatch.setenv(COUNTING_ENV, ESTIMATE_COUNTING)
+    result = run(fake_model(AsyncMock()), [ChatMessageUser(content="data: a table of results")])
+    assert result["estimate_image_count"] == 0
+    wire = {
+        "input": [],
+        "tools": [{"type": "function", "description": "data:image/png;base64,QUJD" * 50}],
+    }
+    assert conservative_estimate(wire)["estimate_raw_tokens"] > 100
+
+
+def test_typed_input_image_uses_allowance_and_refuses_unbounded_images():
+    small = {"input": [{"type": "input_image", "detail": "auto", "image_url": png(1024)}]}
+    result = conservative_estimate(small)
+    assert result["estimate_image_count"] == 1
+    assert result["estimate_raw_tokens"] < 50
+    for item in (
+        {"type": "input_image", "detail": "auto", "image_url": png(1100)},
+        {"type": "input_image", "detail": "original", "image_url": png(64)},
+        {"type": "input_image", "detail": "auto", "image_url": "https://example.org/x.png"},
+    ):
+        with pytest.raises(ValueError, match="Local estimate"):
+            conservative_estimate({"input": [item]})
+
+
+def test_estimate_refuses_actual_file_and_audio_items():
+    with pytest.raises(ValueError, match="file or audio"):
+        conservative_estimate({"input": [{"type": "input_file", "file_data": "AA"}]})
     with pytest.raises(ValueError, match="file or audio"):
         conservative_estimate({"input": [{"type": "input_audio"}]})
+    # A non-image data URI in text is just text.
+    text = {"input": [{"type": "input_text", "text": "data:application/pdf;base64,AA"}]}
+    assert conservative_estimate(text)["estimate_image_count"] == 0
+
+
+def test_encrypted_reasoning_is_recorded_structurally():
+    wire = {"input": [{"type": "reasoning", "encrypted_content": "gAAA" * 100, "summary": []}]}
+    result = conservative_estimate(wire)
+    assert result["estimate_encrypted_reasoning_items"] == 1
+    assert result["estimate_encrypted_reasoning_chars"] == 400
 
 
 @pytest.mark.parametrize("sample", MEASURED["samples"])
-def test_recorded_parley_samples_never_underestimate(sample):
+def test_recorded_parley_samples_were_over_estimates(sample):
+    # Recorded-result assertions only: the estimator is not rerun on saved requests,
+    # and these small samples do not prove a general never-under-reserve guarantee.
     assert sample["count_method"] == ESTIMATE_COUNTING
     assert sample["estimated_input_tokens"] >= sample["actual_input_tokens"]
-    # Keep the documented headroom: raw o200k tokens x 1.25 + 512 (+ images).
     assert sample["estimated_input_tokens"] >= 1.25 * sample["estimate_raw_tokens"] + 512
 
 
-def test_estimate_at_least_raw_tokens_for_dense_text():
+def test_estimate_keeps_documented_headroom_for_dense_text():
     wire = {"input": [{"role": "user", "content": "復現 0.9312 " * 400}], "tools": []}
     result = conservative_estimate(wire)
     assert result["estimated_input_tokens"] >= 1.25 * result["estimate_raw_tokens"] + 512
+
+
+class Stop(Exception):
+    pass
+
+
+def dispatches(mode):
+    model = get_model(
+        "openai/gpt-5.4-mini-2026-03-17",
+        api_key="test-key",
+        base_url="http://127.0.0.1:9/v1",
+        memoize=False,
+    )
+    create = AsyncMock(side_effect=Stop())
+    model.api.client.responses.create = create
+    config = bounded_generation_config(64, "low", mode)
+    with pytest.raises(Stop):
+        asyncio.run(model.generate([ChatMessageUser(content="hi")], config=config))
+    return create.call_args_list
+
+
+def test_opt_in_generation_is_exactly_one_dispatch_matching_counted_reasoning():
+    calls = dispatches(ESTIMATE_COUNTING)
+    assert len(calls) == 1
+    assert calls[0].kwargs["reasoning"] == {"effort": "low"}
+    assert calls[0].kwargs["max_output_tokens"] == 64
+
+
+def test_native_generation_config_is_unchanged_and_keeps_inherited_probe():
+    config = bounded_generation_config(4096, "low", NATIVE_COUNTING)
+    assert config == GenerateConfig(
+        max_tokens=4096, max_retries=0, parallel_tool_calls=False, reasoning_effort="low"
+    )
+    # Documented inherited Inspect behaviour: an uncapped summary probe precedes the call.
+    calls = dispatches(NATIVE_COUNTING)
+    assert len(calls) == 2
+    assert "max_output_tokens" not in calls[0].kwargs
 
 
 def test_ledger_records_method_and_estimate_delta():
@@ -156,3 +259,26 @@ def test_native_ledger_has_no_estimate_fields():
     call = budget.calls[-1]
     assert "estimate_minus_actual_input_tokens" not in call
     assert "estimate_to_actual_ratio" not in call
+
+
+def report_run(tmp_path, summary):
+    (tmp_path / "manifest.json").write_text(json.dumps({"title": "t", "questions": {}}))
+    (tmp_path / "summary.json").write_text(json.dumps(summary))
+    return report(tmp_path).read_text()
+
+
+def test_report_shows_counting_provenance_only_when_present(tmp_path):
+    native = report_run(tmp_path, {"model_calls": 1})
+    assert "Request counting" not in native
+    html = report_run(
+        tmp_path,
+        {
+            "model_calls": 1,
+            "request_counting": ESTIMATE_COUNTING,
+            "request_counting_note": "Empirical local token estimate",
+            "pricing_basis": "OpenAI list prices; provider charges not verified",
+        },
+    )
+    assert "Request counting:</strong> local_conservative_estimate" in html
+    assert "OpenAI list prices" in html
+    assert '<a href="budget.json">Per-call budget ledger</a>' in html
