@@ -1,8 +1,17 @@
 # Intended-host end-to-end acceptance (v11)
 
-**Status: end-to-end acceptance passed once, inside the MIT network on a non-target host.** The GitHub-hosted runner (the documented target) passed install, `doctor`, image pull, tests and the blocked-fixture probe, then could not reach MIT Parley, so its run failed at the first model call. The full run then passed all 41 gates on an Apple Silicon Mac mini inside the MIT network, from a fresh clone, with Docker in a Colima VM and the amd64 image running under QEMU user-mode emulation. That host is **not** the documented amd64 Linux deployment target, it is not the public hosted service, and the reviews are automated, not human. See [Recorded runner result](#recorded-runner-result).
+**Status: end-to-end acceptance passed once, inside the MIT network on a non-target host.** See [Recorded runner result](#recorded-runner-result).
 
-This acceptance installs ReproScout on a clean machine of the documented deployment type and uses the app the way a reviewer would. It also runs one reproduction that is expected to be blocked and checks that the blocked run leaves useful partial evidence.
+**Scope of what has been shown:**
+
+- **Documented target did not complete end to end.** The GitHub-hosted `ubuntu-24.04` runner (run 46333721931, the documented amd64 Linux target) passed install, `doctor`, image pull, tests and the blocked-fixture probe, then could not reach MIT Parley, so it failed at the first model call and never ran the blocked example.
+- **The full pass was on a non-target host.** All 41 gates passed once on an Apple Silicon Mac mini (macOS 27, arm64) inside the MIT network, with Docker in a Colima `vz` VM (arm64) and the amd64 image under QEMU user-mode emulation. That is **not** the documented amd64 Linux deployment target.
+- **Not the hosted service.** Both runs served the app on loopback; neither exercised the public HTTPS/login deployment.
+- **Reviews are automated.** Reviews are scripted and attributed as `automated`; they are not independent human review.
+- **The blocked example is a synthetic fixture.** It was written for this acceptance, and its blocker is intentional; it is not upstream science.
+- **Fresh clone, warm cache.** The Mac run used a fresh `git clone` and a newly created virtual environment, but uv's download cache on that machine was already warm, so its install time is not a cold-network install.
+
+The acceptance workflow is designed to install ReproScout on a clean machine of the documented deployment type and use the app the way a reviewer would; the only run on such a machine is the GitHub run above, which stopped at the provider. The design also runs one reproduction that is expected to be blocked and checks that the blocked run leaves useful partial evidence.
 
 The documented deployment target ([online pilot, dedicated Linux deployment](online-pilot-v10.md)) is an amd64 Linux VM with Docker Engine, Docker Compose v2 and Python 3.12. A GitHub-hosted `ubuntu-24.04` runner is a fresh VM of that type. The development Mac has neither Docker nor Node, so the end-to-end path is designed to be verified on that runner.
 
@@ -36,7 +45,7 @@ CI uses **MIT Parley**, an OpenAI-compatible Responses endpoint. The workflow st
 - `OPENAI_BASE_URL=https://parley.api.mit.edu/v1`;
 - `REPROSCOUT_REQUEST_COUNTING=local_conservative_estimate`.
 
-Parley does not implement `POST /v1/responses/input_tokens`, so the controller cannot use its default native token counting. It uses the opt-in conservative local estimate instead: an `o200k_base` token count multiplied by a safety factor, plus a margin. Each estimate is compared with the provider's reported usage in the budget ledger. That mode, and its measured margins against real Parley calls, are documented in `docs/parley-provider.md`, which arrives with the separate provider-counting change. That change must be merged together with this acceptance; on its own, this branch ignores the variable.
+Parley does not implement `POST /v1/responses/input_tokens`, so the controller cannot use its default native token counting. It uses the opt-in conservative local estimate instead: an `o200k_base` token count multiplied by a safety factor, plus a margin. Each estimate is compared with the provider's reported usage in the budget ledger. The provider integration included in this branch honours `REPROSCOUT_REQUEST_COUNTING`; that mode, and its measured margins against real Parley calls, are documented in [`docs/parley-provider.md`](parley-provider.md).
 
 Costs in the report are **estimates at OpenAI list price** for the configured model (`configs/pilot.json`). Parley's actual billing may differ. The report records `provider.base_url_host`, `provider.request_counting`, the model and this cost basis. It never records the key.
 
@@ -189,9 +198,9 @@ There are two recorded executions. They are reported separately because they ran
 | Blocked run | outcome `blocked`, job `finished`, 15.6 s (controller 14.4 s), 1 failed original execution of `/code/external_validation.py`, 6 model calls, $0.00768 estimated ($0.01131 upper). Partial stdout retained with all three internal-result markers. Cited stderr line 43: `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>`. Blocker `offline_dependency`, next action "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt." |
 | Totals | 11 model calls, **$0.0120 estimated at OpenAI list price** ($0.0172 uncached upper bound); the cap was $0.10 per run. Parley's actual billing was not verified. |
 | Exports, links, citations | Both exports contain every required file (blocked: also `blocker.json`); input inventories match the imported ZIPs; source audits unchanged. 0 broken links (completed: 12 local references, blocked: 63); every citation opens (6 of 6 and 5 of 5); both partial artifacts linked. |
-| Restart persistence | Both projects, runs, outcomes, reviewed-question counts (3 and 2) and `automated` attributions survived the restart; both fresh exports were byte-identical to the pre-restart ones. |
+| Restart persistence | Both projects, runs, outcomes, reviewed-question counts (3 and 2) and `automated` attributions survived the restart; both post-restart exports had the same member names, CRC32 checksums and uncompressed sizes as before restart (archive byte identity was not compared). |
 | Fixture probe (informational) | The in-driver probe exited 2 with `can't open file '/code/external_validation.py'`: it bind-mounts the fixture from the macOS temporary directory, and Colima shares only `$HOME` into the VM. A manual rerun of the same probe function with its scratch directory under `$HOME` (no model calls) exited 1 in 2.0 s with all markers present and the same stderr line as the runner; see `fixture-probe-rerun/`. The probe does not gate, and the controller sandbox uses no host mounts. |
-| Secrets | No `sk-` string and no occurrence of the key in any committed evidence file, including inside both export ZIPs. |
+| Secrets | No `sk-` string and no occurrence of the key in any newly committed evidence file, including inside both export ZIPs. (Elsewhere in the repository `sk-` appears in code, docs and an explicit dummy test credential.) |
 | Evidence | `reports/intended-host-acceptance/mit-network-20261130T013623Z/` (about 0.5 MB): report JSON, command logs, server and worker logs, both export ZIPs and their unzipped contents, `host-setup.txt` (versions, Colima and emulation details) and `driver-stdout.txt` |
 
 ### What this does and does not show

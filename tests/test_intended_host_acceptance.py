@@ -661,6 +661,9 @@ def test_scope_names_the_measured_host_and_only_claims_the_target_on_amd64_linux
 
     target = {"system": "Linux", "machine": "x86_64", "os": "Ubuntu 24.04.3 LTS"}
     assert scope(target).startswith("Fresh documented-target VM")
+    assert scope({**target, "machine": "AMD64"}).startswith("Fresh documented-target VM")
+    linux_arm = scope({**target, "machine": "aarch64"})
+    assert linux_arm.startswith("NOT the documented deployment target") and "aarch64" in linux_arm
     mac = {
         "system": "Darwin",
         "machine": "arm64",
