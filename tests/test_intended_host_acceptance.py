@@ -115,17 +115,137 @@ def test_scripted_review_is_attributed_as_automated_and_conservative():
     assert fallback["questions"]["q1"]["evidence"][0]["line_start"] == 5
 
 
-def measurements(**overrides):
+INVENTORY = [{"path": p, "sha256": "0" * 64} for p in ("code/a.py", "code/README.md", "R.md")]
+STDERR = (
+    "Traceback (most recent call last):\n"
+    '  File "/code/a.py", line 3, in <module>\n'
+    "urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>\n"
+)
+
+
+def blocked_export(tmp_path, stdout=None, omit=(), reviewed=("q1", "q2"), audit_files=3):
+    """A synthetic exported blocked run with the structure the controller writes."""
+    run = tmp_path / "export" / "run"
+    (run / "artifacts").mkdir(parents=True)
+    out = "artifacts/step-002.stdout.txt"
+    err = "artifacts/step-002.stderr.txt"
+    if stdout is None:
+        stdout = "".join(
+            f"[{i}] {m} retained\n" for i, m in enumerate(acceptance.BLOCKED_STDOUT_MARKERS)
+        )
+    files = {
+        "manifest.json": {"questions": {"q1": "A?", "q2": "B?"}, "input_inventory": INVENTORY},
+        "summary.json": {},
+        "source-audit.json": {
+            "checked_files": audit_files,
+            "unchanged": True,
+            "changed_or_missing": [],
+        },
+        "execution-ledger.json": [
+            {
+                "operation": "execute_author",
+                "path": "/code/a.py",
+                "status": "started",
+                "execution_id": 1,
+            },
+            {"operation": "execute_author", "execution_id": 1, "status": "failed"},
+        ],
+        "artifact-index.json": {
+            out: {"kind": "command_stdout", "execution_id": 1, "verified_execution": False},
+            err: {"kind": "command_stderr", "execution_id": 1, "verified_execution": False},
+        },
+        "blocker.json": {
+            "execution_id": 1,
+            "evidence": [{"artifact": err, "line_start": 3, "line_end": 3}],
+            "next_action": "Provide the input.",
+        },
+        "review-assessment.json": {
+            "manual_review": {
+                "reviewer_kind": "automated",
+                "questions": {q: {"support": "uncertain"} for q in reviewed},
+            }
+        },
+    }
+    for name, value in files.items():
+        if name not in omit:
+            write_json(run / name, value)
+    (run / "report.html").write_text("<p>report</p>")
+    if "stdout" not in omit:
+        (run / out).write_text(stdout)
+    (run / err).write_text(STDERR)
+    return run
+
+
+def test_export_inspection_accepts_complete_blocked_evidence(tmp_path):
+    run = blocked_export(tmp_path)
+    contents = acceptance.inspect_export(run, INVENTORY, blocked=True)
+    assert contents["missing_required_files"] == []
+    assert contents["inventory_matches_import"] and contents["audit_matches_inventory"]
+    assert contents["review_complete"] and contents["review_kind"] == "automated"
+    evidence = acceptance.inspect_blocked_execution(run)
+    assert evidence["failed_original_executions"] == [{"execution_id": 1, "path": "/code/a.py"}]
+    assert evidence["stdout_nonempty"] and evidence["stdout_markers_missing"] == []
+    assert evidence["blocker_execution_failed"]
+    assert evidence["blocker_evidence"] == evidence["blocker_evidence_on_signature"] == 1
+
+
+def test_export_inspection_flags_omitted_audit_and_ledger(tmp_path):
+    run = blocked_export(tmp_path, omit=("source-audit.json", "execution-ledger.json"))
+    contents = acceptance.inspect_export(run, INVENTORY, blocked=True)
+    assert set(contents["missing_required_files"]) == {"source-audit.json", "execution-ledger.json"}
+    assert not contents["audit_matches_inventory"]
+    assert acceptance.inspect_blocked_execution(run)["failed_original_executions"] == []
+
+
+def test_export_inspection_flags_audit_inventory_mismatch_and_partial_review(tmp_path):
+    run = blocked_export(tmp_path, reviewed=("q1",), audit_files=2)
+    contents = acceptance.inspect_export(run, INVENTORY, blocked=True)
+    assert not contents["audit_matches_inventory"]
+    assert not contents["review_complete"] and contents["reviewed_questions"] == 1
+    assert not acceptance.inspect_export(run, INVENTORY[:2])["inventory_matches_import"]
+
+
+def test_blocked_inspection_flags_empty_or_missing_partial_stdout(tmp_path):
+    empty = acceptance.inspect_blocked_execution(blocked_export(tmp_path / "a", stdout=""))
+    assert not empty["stdout_nonempty"]
+    assert empty["stdout_markers_missing"] == list(acceptance.BLOCKED_STDOUT_MARKERS)
+    missing = acceptance.inspect_blocked_execution(blocked_export(tmp_path / "b", omit=("stdout",)))
+    assert not missing["stdout_nonempty"]
+
+
+def test_blocked_inspection_rejects_output_from_a_successful_execution(tmp_path):
+    run = blocked_export(tmp_path)
+    ledger = json.loads((run / "execution-ledger.json").read_text())
+    ledger[1]["status"] = "succeeded"
+    write_json(run / "execution-ledger.json", ledger)
+    evidence = acceptance.inspect_blocked_execution(run)
+    assert evidence["failed_stdout_artifacts"] == [] and evidence["stderr_signature_lines"] == []
+    assert not evidence["blocker_execution_failed"]
+
+
+def test_blocked_markers_and_signature_match_the_fixture():
+    script = blocked.FILES["code/external_validation.py"][0].decode()
+    assert all(marker in script for marker in acceptance.BLOCKED_STDOUT_MARKERS)
+    assert acceptance.BLOCKER_SIGNATURE.match(STDERR.splitlines()[-1])
+    assert not acceptance.BLOCKER_SIGNATURE.match("FileNotFoundError: external_cohort.csv")
+
+
+def measurements(tmp_path, **overrides):
+    blocked_run = blocked_export(tmp_path)
+    done_contents = acceptance.inspect_export(blocked_run, INVENTORY)
     run = {
         "import": {"status": 201},
         "job_status": "finished",
         "source_audit_unchanged": True,
         "infrastructure_failure": False,
         "review": {"status": 201},
-        "links": {"html_files": 3, "broken": []},
+        "export_contents": done_contents,
+        "links": {"html_files": 3, "local_references": 9, "broken": []},
         "citations": {
             "citations": 2,
             "opened": 2,
+            "candidate_citations": 1,
+            "candidate_citations_linked_from_report": 1,
             "problems": [],
             "partial_artifacts_unlinked": [],
         },
@@ -148,6 +268,8 @@ def measurements(**overrides):
                 "blocker": {"next_action": "Provide the input."},
                 "partial_artifacts": 2,
                 "export": {"has_blocker_json": True},
+                "export_contents": acceptance.inspect_export(blocked_run, INVENTORY, True),
+                "blocked_evidence": acceptance.inspect_blocked_execution(blocked_run),
             },
         },
         "persistence": {"all_persisted": True},
@@ -157,30 +279,157 @@ def measurements(**overrides):
     return m
 
 
-def test_report_status_is_derived_from_measurements():
-    report = acceptance.build_report(measurements())
+def failures_after(tmp_path, change):
+    m = measurements(tmp_path)
+    change(m)
+    report = acceptance.build_report(m)
+    assert report["status"] == "failed"
+    return set(report["failures"])
+
+
+def test_report_status_is_derived_from_measurements(tmp_path):
+    report = acceptance.build_report(measurements(tmp_path))
     assert report["status"] == "passed" and not report["failures"]
     assert report["totals"]["model_calls"] == 8
     assert "stdout" not in report["install"]
-    m = measurements()
-    m["runs"]["blocked"]["blocker"] = None
-    m["persistence"] = {"all_persisted": False}
-    failed = acceptance.build_report(m)
-    assert failed["status"] == "failed"
-    assert {"blocked_blocker_record", "restart_persistence"} <= set(failed["failures"])
-    errored = acceptance.build_report(measurements(errors=["AcceptanceError: pull failed"]))
+
+    def change(m):
+        m["runs"]["blocked"]["blocker"] = None
+        m["persistence"] = {"all_persisted": False}
+
+    assert {"blocked_blocker_record", "restart_persistence"} <= failures_after(
+        tmp_path / "x", change
+    )
+    errored = acceptance.build_report(
+        measurements(tmp_path / "y", errors=["AcceptanceError: pull failed"])
+    )
     assert errored["status"] == "failed" and errored["failures"][0].startswith("Acceptance")
 
 
-def test_dry_run_report_omits_execution_gates_and_costs():
-    m = measurements(mode="dry_run")
+def test_report_fails_when_exported_audit_or_ledger_is_omitted(tmp_path):
+    run = blocked_export(tmp_path / "run", omit=("source-audit.json", "execution-ledger.json"))
+
+    def change(m):
+        for label in ("completed", "blocked"):
+            m["runs"][label]["export_contents"] = acceptance.inspect_export(run, INVENTORY, True)
+        m["runs"]["blocked"]["blocked_evidence"] = acceptance.inspect_blocked_execution(run)
+
+    failures = failures_after(tmp_path, change)
+    assert {
+        "completed_export_required_files",
+        "blocked_export_required_files",
+        "completed_export_audit_matches_inventory",
+        "blocked_failed_original_execution",
+        "blocked_partial_stdout_retained",
+        "blocked_stderr_signature_retained",
+    } <= failures
+
+
+def test_report_fails_on_empty_partial_stdout(tmp_path):
+    run = blocked_export(tmp_path / "run", stdout="")
+
+    def change(m):
+        m["runs"]["blocked"]["blocked_evidence"] = acceptance.inspect_blocked_execution(run)
+
+    assert failures_after(tmp_path, change) == {"blocked_partial_stdout_retained"}
+
+
+def test_report_fails_on_zero_or_absent_citations_and_links(tmp_path):
+    def change(m):
+        m["runs"]["completed"]["citations"] = {
+            "citations": 0,
+            "opened": 0,
+            "candidate_citations": 0,
+            "candidate_citations_linked_from_report": 0,
+            "problems": [],
+            "partial_artifacts_unlinked": [],
+        }
+        m["runs"]["blocked"]["citations"] = {}
+        m["runs"]["blocked"]["links"] = {}
+
+    assert failures_after(tmp_path, change) == {
+        "completed_citations_open",
+        "completed_candidate_citations_linked",
+        "blocked_citations_open",
+        "blocked_report_links_resolve",
+    }
+
+
+def test_report_fails_when_candidate_citations_become_unlinked(tmp_path):
+    def change(m):
+        m["runs"]["completed"]["citations"]["candidate_citations_linked_from_report"] = 0
+
+    assert failures_after(tmp_path, change) == {"completed_candidate_citations_linked"}
+
+
+def test_report_fails_on_incomplete_review_coverage(tmp_path):
+    run = blocked_export(tmp_path / "run", reviewed=("q1",))
+
+    def change(m):
+        m["runs"]["blocked"]["export_contents"] = acceptance.inspect_export(run, INVENTORY, True)
+
+    assert failures_after(tmp_path, change) == {"blocked_review_covers_all_questions"}
+
+
+@pytest.mark.parametrize("bad", ["missing", None, -1.0, float("nan"), True, "4"])
+def test_missing_or_invalid_telemetry_fails_and_totals_stay_null(tmp_path, bad):
+    def change(m):
+        if bad == "missing":
+            m["runs"]["completed"].pop("cost_estimated_usd")
+        else:
+            m["runs"]["completed"]["cost_estimated_usd"] = bad
+
+    m = measurements(tmp_path)
+    change(m)
+    report = acceptance.build_report(m)
+    assert report["status"] == "failed"
+    assert report["failures"] == ["completed_telemetry_valid"]
+    assert report["totals"] is None
+
+
+def test_zero_or_null_model_calls_fail_for_real_controller_runs(tmp_path):
+    for value in (0, None):
+        m = measurements(tmp_path / str(value))
+        m["runs"]["blocked"]["model_calls"] = value
+        report = acceptance.build_report(m)
+        assert report["failures"] == ["blocked_telemetry_valid"] and report["totals"] is None
+
+
+def test_dry_run_report_omits_execution_gates_and_costs(tmp_path):
+    m = measurements(tmp_path, mode="dry_run")
     m.pop("image")
+    for run in m["runs"].values():
+        run.pop("model_calls")
     report = acceptance.build_report(m)
     assert report["status"] == "passed"
-    assert (
-        "image_pulled" not in report["gates"] and "blocked_outcome_blocked" not in report["gates"]
-    )
+    assert "image_pulled" not in report["gates"]
+    assert "blocked_outcome_blocked" not in report["gates"]
+    assert "completed_telemetry_valid" not in report["gates"]
     assert report["totals"] is None
+
+
+def test_doctor_reports_missing_or_failing_docker_without_crashing(monkeypatch, capsys):
+    import subprocess
+
+    from reproscout import cli
+
+    def missing(*args, **kwargs):
+        raise FileNotFoundError("docker")
+
+    monkeypatch.setattr(sys, "argv", ["reproscout", "doctor"])
+    monkeypatch.setattr(cli.subprocess, "run", missing)
+    cli.main()
+    data = json.loads(capsys.readouterr().out)
+    assert data["docker"]["ok"] is False and "not found" in data["docker"]["error"]
+    assert data["compose"]["ok"] is False
+
+    def failing(command, **kwargs):
+        return subprocess.CompletedProcess(command, 1, stdout="", stderr="daemon down")
+
+    monkeypatch.setattr(cli.subprocess, "run", failing)
+    cli.main()
+    data = json.loads(capsys.readouterr().out)
+    assert data["docker"] == {"ok": False, "stdout": ""}
 
 
 def test_blocked_example_is_reproducible_and_accepted_by_import(tmp_path):
@@ -241,7 +490,13 @@ def test_driver_api_calls_import_review_export_and_link_check(tmp_path):
         assert described["measured"]["outcome"] == "completed"
         review = acceptance.review_run(client, source.name, described["details"])
         assert review["status"] == 201 and set(review["decisions"]) == {"q1", "q2", "q3"}
-        exported = acceptance.export_run(client, source.name, "completed", tmp_path / "evidence")
+        inventory = json.loads((source / "manifest.json").read_text())["input_inventory"]
+        exported = acceptance.export_run(
+            client, source.name, "completed", tmp_path / "evidence", inventory
+        )
+        contents = exported["export_contents"]
+        assert contents["missing_required_files"] == [] and contents["audit_matches_inventory"]
+        assert contents["review_complete"] and contents["review_kind"] == "automated"
         assert exported["links"]["html_files"] >= 2 and not exported["links"]["broken"]
         assert exported["citations"]["opened"] == exported["citations"]["citations"] > 0
     finally:

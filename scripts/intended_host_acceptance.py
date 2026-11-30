@@ -54,6 +54,29 @@ RUN_LIMITS = {"max_model_calls": 10, "wall_time_seconds": 300, "model_budget_usd
 REVIEWER = "reproscout-intended-host-acceptance (scripted check)"
 TERMINAL_JOB = ("finished", "failed", "cancelled", "interrupted")
 REPORT_NAME = "intended-host-acceptance-v11.json"
+# Files every exported report must contain; the blocked run must also export blocker.json.
+REQUIRED_EXPORT_FILES = (
+    "report.html",
+    "manifest.json",
+    "summary.json",
+    "review-assessment.json",
+    "artifact-index.json",
+    "source-audit.json",
+    "execution-ledger.json",
+)
+# Lines the blocked fixture prints before its failure (see build_blocked_example.py).
+BLOCKED_STDOUT_MARKERS = (
+    "Internal fit coefficient:",
+    "Internal test mean squared error:",
+    "Wrote partial result",
+)
+# The traceback line ReproScout's offline-blocker detector accepts (blockers.py).
+BLOCKER_SIGNATURE = re.compile(
+    r"^(?:urllib\.error\.)?URLError:.*(?:temporary failure in name resolution"
+    r"|network is unreachable)",
+    re.IGNORECASE,
+)
+TELEMETRY_FIELDS = ("model_calls", "cost_estimated_usd", "cost_uncached_upper_usd")
 
 
 class AcceptanceError(RuntimeError):
@@ -355,11 +378,127 @@ def check_citations(run_dir: Path) -> dict:
     return {
         "citations": len(cited),
         "opened": opened,
+        "candidate_citations": sum(1 for source, _, _ in cited if source == "candidate"),
         "candidate_citations_linked_from_report": candidate_links,
         "partial_artifacts": len(partial),
         "partial_artifacts_unlinked": unlinked,
         "problems": problems,
     }
+
+
+def _json(path: Path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _text(path: Path) -> str:
+    try:
+        return re.sub(r"\x1b\[[0-9;]*m", "", path.read_text(errors="replace"))
+    except OSError:
+        return ""
+
+
+def inspect_export(run_dir: Path, imported_inventory: list, blocked: bool = False) -> dict:
+    """Required files, input audit versus the imported inventory, and review coverage."""
+    required = REQUIRED_EXPORT_FILES + (("blocker.json",) if blocked else ())
+    missing = [name for name in required if not (run_dir / name).is_file()]
+    manifest = _json(run_dir / "manifest.json") or {}
+    audit = _json(run_dir / "source-audit.json") or {}
+    assessment = _json(run_dir / "review-assessment.json") or {}
+    expected_paths = sorted(e.get("path") for e in imported_inventory or [])
+    exported_paths = sorted(e.get("path") for e in manifest.get("input_inventory") or [])
+    questions = sorted(manifest.get("questions") or {})
+    review = assessment.get("manual_review") or {}
+    reviewed = sorted(set(review.get("questions") or {}) & set(questions))
+    return {
+        "missing_required_files": missing,
+        "inventory_files": len(expected_paths),
+        "inventory_matches_import": bool(expected_paths) and expected_paths == exported_paths,
+        "audit_unchanged": audit.get("unchanged"),
+        "audit_checked_files": audit.get("checked_files"),
+        "audit_changed_or_missing": audit.get("changed_or_missing"),
+        "audit_matches_inventory": audit.get("unchanged") is True
+        and audit.get("checked_files") == len(expected_paths) > 0
+        and audit.get("changed_or_missing") == [],
+        "questions": len(questions),
+        "reviewed_questions": len(reviewed),
+        "review_kind": review.get("reviewer_kind"),
+        "review_complete": bool(questions) and reviewed == questions,
+    }
+
+
+def inspect_blocked_execution(run_dir: Path, markers=BLOCKED_STDOUT_MARKERS) -> dict:
+    """Partial stdout and blocker stderr must both come from a failed original execution."""
+    ledger = _json(run_dir / "execution-ledger.json") or []
+    artifacts = _json(run_dir / "artifact-index.json") or {}
+    blocker = _json(run_dir / "blocker.json") or {}
+    started = {
+        e.get("execution_id"): e.get("path")
+        for e in ledger
+        if e.get("operation") == "execute_author" and e.get("status") == "started"
+    }
+    failed = sorted(
+        e["execution_id"]
+        for e in ledger
+        if e.get("operation") == "execute_author"
+        and e.get("status") == "failed"
+        and e.get("execution_id") in started
+    )
+
+    def outputs(kind):
+        return {
+            name: meta
+            for name, meta in artifacts.items()
+            if meta.get("kind") == kind
+            and meta.get("execution_id") in failed
+            and meta.get("verified_execution") is False
+        }
+
+    stdout = outputs("command_stdout")
+    stderr = outputs("command_stderr")
+    stdout_text = "\n".join(_text(run_dir / name) for name in sorted(stdout))
+    signature = []
+    for name in sorted(stderr):
+        for number, line in enumerate(_text(run_dir / name).splitlines(), 1):
+            if BLOCKER_SIGNATURE.match(line.strip()):
+                signature.append({"artifact": name, "line": number})
+    on_signature = [
+        ev
+        for ev in blocker.get("evidence") or []
+        if any(
+            s["artifact"] == ev.get("artifact") and s["line"] == ev.get("line_start")
+            for s in signature
+        )
+    ]
+    return {
+        "failed_original_executions": [{"execution_id": i, "path": started[i]} for i in failed],
+        "failed_stdout_artifacts": sorted(stdout),
+        "stdout_nonempty": bool(stdout_text.strip()),
+        "stdout_markers_missing": [m for m in markers if m not in stdout_text],
+        "failed_stderr_artifacts": sorted(stderr),
+        "stderr_signature_lines": signature,
+        "blocker_execution_failed": blocker.get("execution_id") in failed,
+        "blocker_evidence": len(blocker.get("evidence") or []),
+        "blocker_evidence_on_signature": len(on_signature),
+    }
+
+
+def telemetry_valid(run: dict, require_calls: bool = True) -> bool:
+    """Usage fields must be measured: present, finite, nonnegative (and calls > 0)."""
+    for field in TELEMETRY_FIELDS:
+        value = run.get(field)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        if value != value or value in (float("inf"), float("-inf")) or value < 0:
+            return False
+    calls = run["model_calls"]
+    return isinstance(calls, int) and (calls > 0 or not require_calls)
+
+
+def _positive(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def safe_extract(body: bytes, destination: Path) -> list[str]:
@@ -489,41 +628,82 @@ def build_report(m: dict) -> dict:
             gate(f"{label}_job_finished", r.get("job_status") == "finished")
             gate(f"{label}_inputs_unchanged", r.get("source_audit_unchanged") is True)
             gate(f"{label}_no_infrastructure_failure", r.get("infrastructure_failure") is False)
+            gate(f"{label}_telemetry_valid", telemetry_valid(r))
         gate(f"{label}_review_saved", (r.get("review") or {}).get("status") == 201)
+        contents = r.get("export_contents") or {}
+        gate(
+            f"{label}_export_required_files",
+            bool(contents) and contents.get("missing_required_files") == [],
+        )
+        gate(f"{label}_export_inventory_matches_import", contents.get("inventory_matches_import"))
+        gate(f"{label}_export_audit_matches_inventory", contents.get("audit_matches_inventory"))
+        gate(
+            f"{label}_review_covers_all_questions",
+            contents.get("review_complete") and contents.get("review_kind") == "automated",
+        )
         links = r.get("links") or {}
-        gate(f"{label}_report_links_resolve", links.get("html_files") and not links.get("broken"))
+        gate(
+            f"{label}_report_links_resolve",
+            _positive(links.get("html_files"))
+            and _positive(links.get("local_references"))
+            and links.get("broken") == [],
+        )
         cites = r.get("citations") or {}
         gate(
             f"{label}_citations_open",
-            cites.get("opened") == cites.get("citations")
-            and not cites.get("problems")
-            and not cites.get("partial_artifacts_unlinked"),
+            _positive(cites.get("citations"))
+            and cites.get("opened") == cites.get("citations")
+            and cites.get("problems") == []
+            and cites.get("partial_artifacts_unlinked") == [],
         )
     if not dry:
         done = runs.get("completed") or {}
         gate("completed_outcome_completed", done.get("outcome") == "completed")
+        done_cites = done.get("citations") or {}
+        gate(
+            "completed_candidate_citations_linked",
+            _positive(done_cites.get("candidate_citations"))
+            and done_cites.get("candidate_citations_linked_from_report")
+            == done_cites.get("candidate_citations"),
+        )
         blocked = runs.get("blocked") or {}
         gate("blocked_outcome_blocked", blocked.get("outcome") == "blocked")
         gate("blocked_has_failed_execution", (blocked.get("executions") or {}).get("failed", 0) > 0)
         gate("blocked_blocker_record", bool((blocked.get("blocker") or {}).get("next_action")))
         gate("blocked_partial_evidence", (blocked.get("partial_artifacts") or 0) > 0)
         gate("blocked_export_has_blocker", (blocked.get("export") or {}).get("has_blocker_json"))
+        evidence = blocked.get("blocked_evidence") or {}
+        gate(
+            "blocked_failed_original_execution",
+            bool(evidence.get("failed_original_executions")),
+        )
+        gate(
+            "blocked_partial_stdout_retained",
+            evidence.get("stdout_nonempty") is True
+            and bool(evidence.get("failed_stdout_artifacts"))
+            and evidence.get("stdout_markers_missing") == [],
+        )
+        gate(
+            "blocked_stderr_signature_retained",
+            bool(evidence.get("stderr_signature_lines"))
+            and evidence.get("blocker_execution_failed") is True
+            and _positive(evidence.get("blocker_evidence"))
+            and evidence.get("blocker_evidence_on_signature") == evidence.get("blocker_evidence"),
+        )
     persistence = m.get("persistence") or {}
     gate("restart_persistence", persistence.get("all_persisted"))
     failures = list(m.get("errors", [])) + [k for k, ok in gates.items() if not ok]
-    totals = (
-        None
-        if dry
-        else {
-            "model_calls": sum((r or {}).get("model_calls") or 0 for r in runs.values()),
-            "cost_estimated_usd": round(
-                sum((r or {}).get("cost_estimated_usd") or 0 for r in runs.values()), 8
-            ),
+    # Unknown usage stays null; a missing measurement is never reported as zero.
+    measured = [runs.get(label) or {} for label in EXAMPLES]
+    totals = None
+    if not dry and all(telemetry_valid(r) for r in measured):
+        totals = {
+            "model_calls": sum(r["model_calls"] for r in measured),
+            "cost_estimated_usd": round(sum(r["cost_estimated_usd"] for r in measured), 8),
             "cost_uncached_upper_usd": round(
-                sum((r or {}).get("cost_uncached_upper_usd") or 0 for r in runs.values()), 8
+                sum(r["cost_uncached_upper_usd"] for r in measured), 8
             ),
         }
-    )
     return {
         "schema_version": "1.0",
         "purpose": "Clean-host end-to-end installation, execution, review and export acceptance",
@@ -553,6 +733,7 @@ def build_report(m: dict) -> dict:
         "tests": _strip(m.get("tests")),
         "frontend": m.get("frontend"),
         "image": _strip(m.get("image")),
+        "fixture_probe": m.get("fixture_probe"),
         "server_starts": m.get("server_starts", []),
         "server_stops": m.get("server_stops", []),
         "runs": runs,
@@ -615,6 +796,41 @@ def frontend_check(evidence: Path, scratch: Path) -> dict:
     built, current = hashes(out), hashes(committed)
     differing = sorted(k for k in set(built) | set(current) if built.get(k) != current.get(k))
     return {**result, "rebuild_matches_committed": not differing, "differing_files": differing}
+
+
+def fixture_probe(evidence: Path, image: str, scratch: Path) -> dict:
+    """Informational, no model: run the blocked fixture once in the pinned image offline.
+
+    Separates registry/runtime/DNS behaviour from the paid controller run and retains the
+    exact stderr wording. This CI-only probe mounts the fixture code read-only; the product
+    sandbox itself never uses host mounts.
+    """
+    import tarfile
+
+    folder = scratch / "probe"
+    with zipfile.ZipFile(ROOT / "deliverables" / f"{EXAMPLES['blocked']}.zip") as archive:
+        prepared = archive.read("prepared.tar")
+    with tarfile.open(fileobj=io.BytesIO(prepared)) as archive:
+        for member in archive.getmembers():
+            if member.isfile() and member.name.startswith("code/"):
+                target = folder / member.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.extractfile(member).read())
+    command = ["docker", "run", "--rm", "--platform", "linux/amd64", "--network", "none"]
+    command += ["--cap-drop", "ALL", "--security-opt", "no-new-privileges:true"]
+    command += ["-v", f"{folder / 'code'}:/code:ro", "--tmpfs", "/results", "--tmpfs", "/data"]
+    command += ["-w", "/code", image, "python", "/code/external_validation.py"]
+    record = run_command("fixture-probe", command, evidence, 180)
+    stderr = (evidence / "commands/fixture-probe.stderr.txt").read_text(errors="replace")
+    return {
+        "exit_code": record["exit_code"],
+        "seconds": record["seconds"],
+        "stdout_markers_missing": [m for m in BLOCKED_STDOUT_MARKERS if m not in record["stdout"]],
+        "stderr_signature_lines": [
+            line.strip() for line in stderr.splitlines() if BLOCKER_SIGNATURE.match(line.strip())
+        ],
+        "gating": False,
+    }
 
 
 def wait_for_job(client: Client, job_id: str, timeout: int) -> dict:
@@ -717,7 +933,14 @@ def review_run(client: Client, run_id: str, details: dict) -> dict:
     }
 
 
-def export_run(client: Client, run_id: str, label: str, evidence: Path) -> dict:
+def imported_inventory(label: str) -> list:
+    with zipfile.ZipFile(ROOT / "deliverables" / f"{EXAMPLES[label]}.zip") as archive:
+        return json.loads(archive.read("manifest.json")).get("input_inventory") or []
+
+
+def export_run(
+    client: Client, run_id: str, label: str, evidence: Path, inventory=None, blocked=False
+) -> dict:
     status, body, kind = client.request("GET", f"/api/runs/{quote(run_id)}/export", timeout=120)
     if status != 200 or "zip" not in kind:
         raise AcceptanceError(f"Export of {run_id} returned HTTP {status}")
@@ -737,9 +960,11 @@ def export_run(client: Client, run_id: str, label: str, evidence: Path) -> dict:
             "has_source_audit": f"{run_id}/source-audit.json" in names,
             "has_execution_ledger": f"{run_id}/execution-ledger.json" in names,
         },
+        "export_contents": inspect_export(run_dir, inventory or [], blocked),
         "links": check_links(target),
         "citations": check_citations(run_dir),
         "zip_digest": zip_digest(body),
+        **({"blocked_evidence": inspect_blocked_execution(run_dir)} if blocked else {}),
     }
 
 
@@ -848,6 +1073,7 @@ def main(argv=None) -> int:
             }
             if m["image"]["exit_code"] != 0:
                 raise AcceptanceError("Pinned image pull failed; see commands/docker-pull.*")
+            m["fixture_probe"] = fixture_probe(evidence, image, scratch)
 
         server = Server(workspace, evidence / "server-1.log")
         m["server_starts"].append(server.start())
@@ -867,7 +1093,20 @@ def main(argv=None) -> int:
             described = describe_run(client, run["run_id"])
             run.update(described["measured"])
             run["review"] = review_run(client, run["run_id"], described["details"])
-            exported = export_run(client, run["run_id"], label, evidence)
+            if args.dry_run:
+                # Stand-ins carry their own inventories; the fixture checks need real runs.
+                source = ROOT / DRY_RUN_SOURCES[label] / "manifest.json"
+                inventory = json.loads(source.read_text()).get("input_inventory") or []
+                exported = export_run(client, run["run_id"], label, evidence, inventory)
+            else:
+                exported = export_run(
+                    client,
+                    run["run_id"],
+                    label,
+                    evidence,
+                    imported_inventory(label),
+                    blocked=label == "blocked",
+                )
             run["export_digest_before_restart"] = exported.pop("zip_digest")
             run.update(exported)
             run["reviewed_questions_before_restart"] = next(
