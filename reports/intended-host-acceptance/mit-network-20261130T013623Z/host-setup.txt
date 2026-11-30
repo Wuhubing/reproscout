@@ -1,0 +1,67 @@
+# Host setup for the MIT-network acceptance (captured 2026-11-30T01:39:14Z)
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		27.0
+BuildVersion:		26A425
+
+$ sysctl hw.ncpu hw.memsize machdep.cpu.brand_string
+hw.ncpu: 12
+hw.memsize: 17179869184
+machdep.cpu.brand_string: Apple M6
+
+$ brew install colima docker docker-compose node  (Homebrew, 2026-11-30)
+colima 0.10.3
+docker 29.10.1
+docker-compose 5.8.1
+lima 2.3.0
+node 26.13.1_4
+
+$ colima version
+colima version 0.10.3
+git commit: 00f6c297e92a82c04a4ab507db0a61435650d7e8
+
+runtime: docker
+arch: aarch64
+client: v29.10.1
+server: v29.5.2
+
+$ colima list
+PROFILE    STATUS     ARCH       CPUS    MEMORY    DISK     RUNTIME    ADDRESS
+default    Running    aarch64    4       6GiB      60GiB    docker     
+
+$ colima start --vm-type vz --vz-rosetta --cpu 4 --memory 6 --disk 60
+(requested Rosetta; see below for what was actually used)
+
+$ arch -x86_64 /usr/bin/true   # is Rosetta 2 installed on the macOS host?
+arch: posix_spawnp: /usr/bin/true: Bad CPU type in executable
+exit=1
+
+$ colima ssh -- ls /proc/sys/fs/binfmt_misc/
+python3.12
+qemu-i386
+qemu-x86_64
+register
+status
+
+$ colima ssh -- head -2 /proc/sys/fs/binfmt_misc/qemu-x86_64
+enabled
+interpreter /usr/bin/qemu-x86_64
+
+$ colima ssh -- uname -srm
+Linux 6.8.0-117-generic aarch64
+
+$ colima ssh -- /usr/bin/qemu-x86_64 --version
+qemu-x86_64 version 7.0.0 (v7.0.0)
+
+$ docker version --format ...
+client 29.10.1 / server 29.5.2 linux/arm64
+Docker Compose version 5.8.1
+
+$ docker run --rm --platform linux/amd64 <pinned image> uname -m
+x86_64
+
+$ node --version; npm --version; uv --version
+v26.13.1
+11.20.0
+uv 0.13.9 (6b2d39dcc 2026-11-17 aarch64-apple-darwin)

@@ -1,7 +1,10 @@
 # MIT Parley provider and the opt-in local token estimate
 
 The intended-host GitHub Actions acceptance run uses an MIT Parley key
-(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. Parley is
+(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. **Parley is reachable only from
+the MIT network**: GitHub-hosted runners cannot connect to it (run 46333721931 failed its
+first model call with `APIConnectionError`), so the full acceptance run was completed on a
+machine inside the MIT network instead; see `docs/intended-host-acceptance.md`. Parley is
 OpenAI-compatible: it serves `gpt-5.4-mini-2026-03-17` through `POST /v1/responses`
 (verified 2026-11-29). The model id stays `openai/gpt-5.4-mini-2026-03-17`. Inspect's
 OpenAI provider reads `OPENAI_BASE_URL`; see `model_base_url(..., "OPENAI_BASE_URL")` in
