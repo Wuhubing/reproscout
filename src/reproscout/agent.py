@@ -14,7 +14,12 @@ from inspect_ai.util import sandbox
 from .budget import Budget
 from .evidence import validate_submission
 from .network import transport_retry
-from .request_count import count_request
+from .request_count import (
+    ESTIMATE_COUNTING,
+    count_request,
+    counting_mode,
+    reservation_input_tokens,
+)
 from .tasks import digest, write_json
 
 INSTRUCTIONS = """You are ReproScout, a scientific reproduction agent.
@@ -276,9 +281,11 @@ def build_agent(run: Path, manifest: dict, config: dict, budget: Budget, lessons
                 {"status": "count_failed", "error_type": type(exc).__name__}
             )
             write_json(run / "budget.json", budget.__dict__)
+            if counting_mode() == ESTIMATE_COUNTING:
+                raise ValueError("Request token estimate failed; generation refused") from exc
             raise ValueError("Native request token counting failed; generation refused") from exc
         try:
-            budget.reserve(counts["native_input_tokens"], counts)
+            budget.reserve(reservation_input_tokens(counts), counts)
         finally:
             write_json(run / "budget.json", budget.__dict__)
         output = await transport_retry(

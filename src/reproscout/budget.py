@@ -62,18 +62,23 @@ class Budget:
         ) / 1e6
         self.spent_upper += upper - self.reserved
         self.estimated_billed += billed
-        self.calls.append(
-            {
-                **self.pending,
-                "status": "settled",
-                "model": model,
-                "usage": usage,
-                "reserved_usd": self.reserved,
-                "uncached_upper_usd": upper,
-                "estimated_usd": billed,
-            }
-        )
         actual_input = input_tokens + cached + cache_write
+        record = {
+            **self.pending,
+            "status": "settled",
+            "model": model,
+            "usage": usage,
+            "reserved_usd": self.reserved,
+            "uncached_upper_usd": upper,
+            "estimated_usd": billed,
+        }
+        if self.pending.get("count_method") == "local_conservative_estimate":
+            estimate = self.pending["estimated_input_tokens"]
+            record["estimate_minus_actual_input_tokens"] = estimate - actual_input
+            record["estimate_to_actual_ratio"] = (
+                round(estimate / actual_input, 4) if actual_input else None
+            )
+        self.calls.append(record)
         if actual_input > self.pending["input_token_bound"]:
             raise ValueError("Provider input usage exceeded counted token bound; stop and audit")
         self.request_checks[-1]["status"] = "settled"

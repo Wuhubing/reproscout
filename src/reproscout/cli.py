@@ -47,6 +47,7 @@ def execute(
     from .budget import Budget
     from .diagnosis import diagnose
     from .reporting import report
+    from .request_count import NATIVE_COUNTING, counting_mode
     from .sandbox import SETUP, compose_file
     from .scoring import score_answers
     from .validation import environment_checks, source_audit
@@ -69,6 +70,9 @@ def execute(
             raise ValueError(
                 "Controlled execution requires explicit answer_types for every question"
             )
+    counting = counting_mode()  # Unknown values fail loudly before any run is created.
+    if counting != NATIVE_COUNTING:
+        config["request_counting"] = counting
     reference_path = manifest.get("answers_path")
     references = json.loads((root / reference_path).read_text()) if reference_path else None
     prepared = root / manifest.get("prepared_path", "data/prepared.tar")
