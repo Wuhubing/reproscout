@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 W = Path(sys.argv[1]).resolve()
-MP4 = W / "reproscout-final-v2.mp4"
-SRT = W / "reproscout-final-v2.srt"
+MP4 = W / "reproscout-final-v3.mp4"
+SRT = W / "reproscout-final-v3.srt"
 TARGET, TOL = 220.0, 10.0
 
 
@@ -80,5 +80,5 @@ qa = {"file": MP4.name, "bytes": MP4.stat().st_size, "all_ok": all(c["ok"] for c
 
 # contact sheet: one frame every 8 s, 6 columns
 run("ffmpeg", "-y", "-v", "error", "-i", str(MP4), "-vf", "fps=1/8,scale=320:-1,tile=6x5:padding=4:color=black",
-    "-frames:v", "1", "-q:v", "3", str(W / "reproscout-final-v2-contact-sheet.jpg"))
+    "-frames:v", "1", "-q:v", "3", str(W / "reproscout-final-v3-contact-sheet.jpg"))
 print(json.dumps({k: c["ok"] for k, c in checks.items()}), "all_ok", qa["all_ok"])

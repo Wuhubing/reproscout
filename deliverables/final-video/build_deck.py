@@ -231,24 +231,24 @@ N["demo2"] = ("Now a run that gets stuck: the script needs a data file that isn'
               "keeps the partial output, points to the exact error line, and suggests the next step: supply "
               "the data and rerun the original code. On a fresh install inside MIT's network, this whole path "
               "passed all 41 end-to-end checks, including the blocked run.")
-N["results"] = ("The controls work. In our strictest runs, ReproScout refused four answers that couldn't be "
-                "traced to a successful run of the author's code. Two participants then tried the guided "
-                "review mode. The automatic scorer had marked two of the cases correct. But one answer came "
-                "from code the AI had quietly changed, and the other cited a regression coefficient as a "
-                "median. The scorer alone would have passed both. With ReproScout, both participants caught "
-                "both.")
-N["close"] = ("They told us why: they could open the exact output, follow the trace, and see whether the agent "
-              "had changed anything, instead of taking on faith a result from code that might have been "
-              "changed. Today ReproScout needs a prepared project; it doesn't yet start from just a paper. It's open "
-              "source: browse real reports on our public website, or run the app yourself. Thanks for watching.")
+N["results"] = ("Across 368 runs on twenty published research projects from the CORE-Bench benchmark, every "
+                "run kept its evidence: 4,448 files, each hash-checked. In the strictest runs, ReproScout refused "
+                "four answers it couldn't trace. Then two participants tried the guided review mode. The automatic "
+                "scorer had marked two of the cases correct. But one answer came from code the AI had quietly "
+                "changed, and the other cited a regression coefficient as a median. The scorer alone would have "
+                "passed both. With ReproScout, both participants caught both.")
+N["close"] = ("So here's what ReproScout delivers. Every answer opens the exact output behind it. Every change to "
+              "the author's code is flagged. And every failure keeps its evidence. That's why participants caught "
+              "problems the automatic scorer missed. Today it needs a prepared project, and it's open source: "
+              "browse real reports on our website, or run it yourself. Thanks for watching.")
 
 drop_template_slides()
 
 # 1 ---------------------------------------------------------------- title
 
 
-def title_background(slide):
-    """Navy gradient with a faint grid and abstract code lines, all drawn with shapes."""
+def title_background(slide, code_lines=True):
+    """Navy gradient with a faint grid and (optionally) abstract code lines, all drawn with shapes."""
     sw, sh = prs.slide_width, prs.slide_height
     g = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, sw, sh)
     g.name = "Gradient"
@@ -271,6 +271,8 @@ def title_background(slide):
         ln.line.width = Pt(0.5)
     # abstract "code lines" at the left and right edges: (indent, length) in grid units
     # kept inside the outer 1.3 in on each side so they never touch the centred text
+    if not code_lines:  # slide 10: grid only, so the wide strength lines stay clear
+        return
     rows = [(0, 1.0), (1, 0.7), (1, 0.85), (2, 0.5), (1, 0.75), (0, 0.4), (0, 0.9), (1, 0.6)]
     for side, x0 in (("L", 0.3), ("R", 8.45)):
         for k, (ind, length) in enumerate(rows if side == "L" else rows[::-1]):
@@ -419,9 +421,6 @@ finish(s)
 
 # 7 ---------------------------------------------------------------- demo 1
 s = new_slide("Demo · A completed run", N["demo1"])
-box(s, 0.4, 1.28, 9.2, 0.6, CARD2, line=AMBER, name="Recording marker")
-text(s, 0.4, 1.28, 9.2, 0.6, "Screen capture: the real diabetes run, in the web app and the offline report",
-     size=18, color=AMBER, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 # Both images are crops of the screen captures of this same run (scripts/video/capture_demo.py).
 shots = [(REPO / "deliverables/final-video/capture-stdout-line3.png",
           "Cited output: line 3 shows the mean squared error"),
@@ -429,45 +428,41 @@ shots = [(REPO / "deliverables/final-video/capture-stdout-line3.png",
           "The same run in the web app’s evidence inspector")]
 
 for i, (img, cap) in enumerate(shots):
-    x = 0.4 + i * 4.7
+    x, pw = ((0.4, 4.1), (4.7, 4.9))[i]
     w0, h0 = Image.open(img).size
-    pw = 4.5
     ph = pw * h0 / w0
-    py = 2.05
+    py = 1.4
     pic = s.shapes.add_picture(str(img), Inches(x), Inches(py), Inches(pw), Inches(ph))
     pic.line.color.rgb = LINE
     pic.line.width = Pt(1)
     text(s, x, py + ph + 0.06, pw, 0.5, cap, size=12, color=MUTED)
 # facts under the small left crop
-text(s, 0.4, 3.95, 4.5, 1.5,
+text(s, 0.4, 3.0, 4.1, 2.0,
      [[("Q: ", {"color": MUTED}), ("test mean squared error", {})],
       [("Answer: ", {"color": MUTED}), ("2548.07 → cites line 3", {"bold": True, "color": TEAL})],
       [("Source audit: ", {"color": MUTED}), ("4 files, unchanged", {})],
-      [("Export: ", {"color": MUTED}), ("folder that opens offline", {})]], size=17)
+      [("Export: ", {"color": MUTED}), ("folder that opens offline", {})]], size=20, line_spacing=1.1)
 finish(s)
 
 # 8 ---------------------------------------------------------------- demo 2
 s = new_slide("Demo · A blocked run and guided review", N["demo2"])
-box(s, 0.4, 1.28, 9.2, 0.6, CARD2, line=AMBER, name="Recording marker")
-text(s, 0.4, 1.28, 9.2, 0.6, "Screen capture: the blocked run, then the guided review mode",
-     size=18, color=AMBER, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-box(s, 0.4, 2.1, 5.3, 2.75, CARD, name="Blocker card")
-text(s, 0.6, 2.2, 4.9, 2.6,
-     [[("blocker.json", {"font": MONO, "bold": True, "color": TEAL, "size": 18})],
+box(s, 0.4, 1.4, 5.3, 3.4, CARD, name="Blocker card")
+text(s, 0.6, 1.5, 4.9, 3.2,
+     [[("blocker.json", {"font": MONO, "bold": True, "color": TEAL, "size": 22})],
       [("kind: ", {"color": MUTED}), ("offline_dependency", {"font": MONO, "size": 17})],
       [("evidence: ", {"color": MUTED}), ("stderr line 43 (URL error)", {})],
       [("kept: ", {"color": MUTED}), ("partial output, traceback", {})],
       [("next step: ", {"color": MUTED}), ("supply the data, rerun the original code", {"bold": True})]],
-     size=18)
-box(s, 5.95, 2.1, 3.65, 1.3, CARD2, line=TEAL, name="Acceptance card")
-text(s, 6.05, 2.12, 3.45, 1.26,
-     [[("41 / 41", {"size": 34, "bold": True, "color": TEAL})],
-      [("end-to-end checks, fresh install, MIT network", {"size": 14, "color": MUTED})]],
+     size=21, line_spacing=1.15, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 5.95, 1.4, 3.65, 1.62, CARD2, line=TEAL, name="Acceptance card")
+text(s, 6.05, 1.42, 3.45, 1.58,
+     [[("41 / 41", {"size": 40, "bold": True, "color": TEAL})],
+      [("end-to-end checks, fresh install, MIT network", {"size": 16, "color": MUTED})]],
      anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
-box(s, 5.95, 3.55, 3.65, 1.3, CARD2, name="Guided card")
-text(s, 6.05, 3.57, 3.45, 1.26,
-     [[("Guided review mode", {"size": 18, "bold": True})],
-      [("same checklist on every case · automatic score hidden", {"size": 14, "color": MUTED})]],
+box(s, 5.95, 3.18, 3.65, 1.62, CARD2, name="Guided card")
+text(s, 6.05, 3.2, 3.45, 1.58,
+     [[("Guided review mode", {"size": 21, "bold": True})],
+      [("same checklist on every case · automatic score hidden", {"size": 16, "color": MUTED})]],
      anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
 text(s, 0.4, 4.92, 9.2, 0.35, "Blocked project: synthetic acceptance fixture; the blocker is intentional.  41/41: one attempt on a Mac mini, not the documented Linux target.",
      size=11, color=MUTED)
@@ -475,41 +470,51 @@ finish(s)
 
 # 9 ---------------------------------------------------------------- results
 s = new_slide("Results", N["results"])
-stats = [("4", "answers refused", "no trace to a successful run of the author’s code"),
-         ("2", "trap cases", "the automatic scorer had marked correct"),
-         ("2 of 2", "participants caught both traps", "using the guided review mode")]
-for i, (big, head, sub) in enumerate(stats):
-    x = 0.4 + i * 3.1
-    box(s, x, 1.35, 2.9, 2.75, CARD, name=f"Stat {i+1}")
-    text(s, x + 0.1, 1.5, 2.7, 1.1, big, size=54, bold=True, color=TEAL, align=PP_ALIGN.CENTER,
+# 368, 4,448, 20: reports/run-index.json (368 records; split counts 309 official_test, 59 official_train;
+# 20 distinct capsules, 15 test + 5 train); audits/aris/EXPERIMENT_AUDIT.md (4,448 artifact hashes match).
+# 2 of 2: docs/independent-review-study.md "Web-guided results".
+stats = [("368", "runs, each with a portable evidence report"),
+         ("4,448", "evidence files, each hash-recorded and re-verified"),
+         ("20", "published research capsules from the CORE-Bench benchmark"),
+         ("2 of 2", "participants caught both traps the automatic scorer passed")]
+cw, gap = 2.15, 0.2
+for i, (big, sub) in enumerate(stats):
+    x = 0.4 + i * (cw + gap)
+    box(s, x, 1.4, cw, 3.0, CARD, name=f"Stat {i+1}")
+    text(s, x + 0.05, 1.55, cw - 0.1, 1.0, big, size=46, bold=True, color=TEAL, align=PP_ALIGN.CENTER,
          anchor=MSO_ANCHOR.MIDDLE)
-    text(s, x + 0.15, 2.6, 2.6, 0.75, head, size=19, bold=True, align=PP_ALIGN.CENTER)
-    text(s, x + 0.15, 3.3, 2.6, 0.75, sub, size=15, color=MUTED, align=PP_ALIGN.CENTER)
-text(s, 0.4, 4.3, 9.2, 0.8,
-     "4: runs with strict execution controls.  Traps: a changed author file, and a coefficient cited as a "
-     "median.  2 of 2: small formative study, scored by the author; one participant had seen the same cases "
-     "in an earlier session.",
-     size=12, color=MUTED)
+    text(s, x + 0.08, 2.65, cw - 0.16, 1.6, sub, size=17, align=PP_ALIGN.CENTER)
+text(s, 0.4, 4.62, 9.2, 0.35,
+     "368, 4,448 and 20 cover all retained CORE-Bench experiment runs (15 test, 5 training capsules).  "
+     "2 of 2: small study, scored by the author.",
+     size=11, color=MUTED, align=PP_ALIGN.CENTER)
 finish(s)
 
 # 10 --------------------------------------------------------------- close
-s = new_slide("Why it helped", N["close"])
-title_background(s)
-box(s, 0.4, 1.3, 9.2, 1.45, CARD, transparency=10, name="Participant reason")
-text(s, 0.6, 1.35, 8.8, 1.35,
-     [[("Why both participants caught the traps", {"size": 19, "bold": True, "color": TEAL})],
-      [("Participants said they could open the exact output, follow the trace, and see whether the agent had "
-        "changed anything, instead of trusting a result from code that might have been changed.", {"size": 19})]],
-     anchor=MSO_ANCHOR.MIDDLE)
-box(s, 0.4, 2.95, 9.2, 0.7, CARD2, line=AMBER, name="Limitation")
-text(s, 0.6, 2.95, 8.8, 0.7,
+s = new_slide("What ReproScout delivers", N["close"])
+title_background(s, code_lines=False)
+for k, line in enumerate(["Every answer opens the exact output behind it",
+                          "Every change to the author’s code is flagged",
+                          "Every failure keeps its evidence"]):
+    y = 1.45 + k * 0.72
+    circ = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(0.9), Inches(y + 0.06), Inches(0.48), Inches(0.48))
+    fill(circ, TEAL)
+    circ.name = "Check"
+    circ.text_frame.text = "✓"
+    p = circ.text_frame.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    p.runs[0].font.size = Pt(20)
+    p.runs[0].font.bold = True
+    p.runs[0].font.name = SANS
+    p.runs[0].font.color.rgb = BG
+    circ.text_frame.margin_left = circ.text_frame.margin_right = 0
+    text(s, 1.6, y, 7.9, 0.6, line, size=28, bold=True, anchor=MSO_ANCHOR.MIDDLE, name="Strength")
+text(s, 0.9, 3.72, 8.6, 0.4,
      [[("Limit: ", {"bold": True, "color": AMBER}),
-       ("needs a prepared project (code, data, questions, environment); it doesn’t yet start from just a paper.",
-        {})]],
-     size=18, anchor=MSO_ANCHOR.MIDDLE)
-text(s, 0.4, 3.8, 9.2, 1.5,
-     [[("Open source  ·  browse real reports, or install and run it yourself", {"size": 18})],
-      [("https://wuhubing.github.io/reproscout/", {"size": 20, "bold": True, "color": TEAL})],
+       ("needs a prepared project (code, data, questions, environment).", {"color": MUTED})]],
+     size=16, name="Limitation")
+text(s, 0.4, 4.2, 9.2, 0.95,
+     [[("https://wuhubing.github.io/reproscout/", {"size": 20, "bold": True, "color": TEAL})],
       [("https://github.com/Wuhubing/reproscout", {"size": 20, "bold": True, "color": TEAL})]],
      align=PP_ALIGN.CENTER)
 finish(s)

@@ -1,7 +1,8 @@
-# Final presentation video: script fitted to the instructor template (v3, cut to about 3:45)
+# Final presentation video: script fitted to the instructor template (final cut v3, 3:49)
 
 **Status: wording approved by the author; v3 applies the author-approved cuts (see "Cuts applied in
-v3"). Narration is produced with the author's enrolled cloned voice, and the demo uses genuine
+v3"), and the final cut v3 changes approved by the author (see "Final cut v3 changes").
+Narration is produced with the author's enrolled cloned voice, and the demo uses genuine
 screen captures (production notes are in `private/final-video-v2/`, which is not committed).**
 
 - Due before class on 2026-12-03. The instructors asked for about 3.5 minutes, focused on the
@@ -13,7 +14,7 @@ screen captures (production notes are in `private/final-video-v2/`, which is not
   every slide's speaker notes hold that slide's narration. Previews are in
   `deliverables/final-video/preview/`.
 - Slide titles are plain, without the template's timing labels ("ReproScout", "The problem",
-  "How it's built", "Code · …", "Demo · …", "Results", "Why it helped"). Slide 1 uses a drawn
+  "How it's built", "Code · …", "Demo · …", "Results", "What ReproScout delivers"). Slides 1 and 10 use a drawn
   navy gradient with a faint grid and code-line motif instead of the template's stock photo.
 - Terms: "participants" are the two people in the review study; "people" or "users" are product
   users. Never use participant names.
@@ -29,11 +30,12 @@ screen captures (production notes are in `private/final-video-v2/`, which is not
 | 3 | Technology | 0:30 | 62 | 0:28 | 0:42–1:10 |
 | 4 | Code | 1:00 | 86 | 0:38 | 1:10–1:48 |
 | 5 | Demo | 1:00 | 123 | 0:55 | 1:48–2:43 |
-| 6 | Results and risk | 0:30 | 142 | 1:03 | 2:43–3:46 |
-| | **Total** | **3:40** | **508** | **≈ 3:46** | |
+| 6 | Results and close | 0:30 | 143 | 1:04 | 2:43–3:47 |
+| | **Total** | **3:40** | **509** | **≈ 3:47** | |
 
-The recorded video runs 3:49 (229.1 s): the cloned voice reads at about 120 wpm, so long
-pauses were shortened (speech itself untouched); see "Production (v3)" at the end.
+The final cut v3 video runs 3:49.5 (229.5 s). The cloned voice reads at about 120 wpm and the
+spelled-out numbers in Results are long when spoken, so long pauses were shortened and the whole
+narration plays 4% faster with its pitch unchanged (approved); see "Production (v3)" at the end.
 
 Word counts cover the narration only (the `>` lines, without source comments), split on
 whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pauses.
@@ -51,6 +53,18 @@ whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pause
    screen capture now plays under that Results sentence.
 4. Results: 41/41 is said once, in Demo; slide 9's 41/41 card is replaced by "2 trap cases the
    automatic scorer had marked correct".
+
+**Final cut v3 changes (approved by the author):**
+
+1. Results (slide 9): four cards (368 runs · 4,448 evidence files · 20 CORE-Bench capsules ·
+   2 of 2 participants) replace the three cards; the narration opens with the run and evidence
+   counts.
+2. Ending (slide 10): a strengths recap ("What ReproScout delivers", three lines with check icons,
+   the limit in a small line, the two links) replaces "Why it helped"; the participants'
+   reason is now the recap sentence "That's why participants caught problems the automatic
+   scorer missed."
+3. The yellow "Screen capture: …" placeholder banners on slides 7 and 8 are gone; the visuals
+   were enlarged into the space.
 
 If the recorded audio still runs long, the next cut is Results: "The scorer alone would have
 passed both." (−7 words, ≈ 3 s). Do not cut the closing line: it carries the agreed limitation
@@ -165,33 +179,33 @@ cut to the narration by the ASR word timings:
 
 ---
 
-## 6. Results and risk (2:43–3:45) — template "30 seconds – Risk"
+## 6. Results and close (2:43–3:49) — template "30 seconds – Risk"
 
 **Narration**
 
-> The controls work. In our strictest runs, ReproScout refused four answers that couldn't be traced to a successful run of the author's code. <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Supported": "4 non-null submissions were refused for lacking provenance" (v6 condition B, controlled execution) -->
+> Across 368 runs on twenty published research projects from the CORE-Bench benchmark, every run kept its evidence: 4,448 files, each hash-checked. <!-- reports/run-index.json: 368 records, 20 distinct task_id values; split counts 309 official_test runs (15 capsules) and 59 official_train runs (5 capsules) of CORE-Bench. audits/aris/EXPERIMENT_AUDIT.md: "4,448 artifact hashes match the files" (all indexed artifact hashes re-verified). Each run has a portable evidence report (README.md "What works") -->
+> In the strictest runs, ReproScout refused four answers it couldn't trace. <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Supported": "4 non-null submissions were refused for lacking provenance" (v6 condition B, controlled execution) -->
 >
-> Two participants then tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. <!-- docs/independent-review-study.md "Web-guided results" (case-2 and case-4: Y for both W1 and W2) and "Scorer status of the two trap cases"; reports/independent-review-study.json rounds.web-guided per_case and repeat_participants. W1 is a repeat of pilot participant P1; W2 is the only first-exposure reviewer (see Q&A) -->
+> Then two participants tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. <!-- docs/independent-review-study.md "Web-guided results" (case-2 and case-4: Y for both W1 and W2) and "Scorer status of the two trap cases"; reports/independent-review-study.json rounds.web-guided per_case and repeat_participants. W1 is a repeat of pilot participant P1; W2 is the only first-exposure reviewer (see Q&A) -->
 >
-> They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith a result from code that might have been changed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase, not verbatim; narrated as a summary, never shown in quotation marks) -->
->
-> Today ReproScout needs a prepared project; it doesn't yet start from just a paper. It's open source: browse real reports on our public website, or run the app yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects: author code, data, questions and a pinned environment), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6). Changed in v3 at the author's request from "works on prepared projects". -->
+> So here's what ReproScout delivers. Every answer opens the exact output behind it. Every change to the author's code is flagged. And every failure keeps its evidence. <!-- README.md "Demonstrated contribution and scope" (answer-to-output links; source-integrity audit, src/reproscout/validation.py:78-98); blocked runs keep partial output and blocker.json (section 5 demo) -->
+> That's why participants caught problems the automatic scorer missed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase: open the exact output, follow the trace, see whether the agent changed anything); summarized, never quoted -->
+> Today it needs a prepared project, and it's open source: browse real reports on our website, or run it yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects: author code, data, questions and a pinned environment), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6) -->
 
 **On screen**
 
-- Slide 9: three large-number cards: **4** answers refused (no trace to a successful original
-  run) · **2** trap cases the automatic scorer had marked correct · **2 of 2** participants caught
-  both traps, using the guided review mode. Small caption under the cards: "4: runs with strict
-  execution controls · Traps: a changed author file, and a coefficient cited as a median · 2 of 2:
-  small formative study, scored by the author; one participant had seen the same cases in an
-  earlier session".
-- Slide 10 (same drawn background as slide 1): "Why both participants caught the traps", then the
-  summary "Participants said they could open the exact output, follow the trace, and see whether
-  the agent had changed anything, instead of trusting a result from code that might have been
-  changed." (no quotation marks; the source is docs/independent-review-study.md); a "Limit: needs
-  a prepared project (code, data, questions, environment); it doesn't yet start from just a
-  paper." box; then "Open source", `https://wuhubing.github.io/reproscout/` and
-  `https://github.com/Wuhubing/reproscout`.
+- Slide 9 ("Results"): four large-number cards: **368** runs, each with a portable evidence
+  report · **4,448** evidence files, each hash-recorded and re-verified · **20** published
+  research capsules from the CORE-Bench benchmark · **2 of 2** participants caught both traps the
+  automatic scorer passed. One-line footnote: "368, 4,448 and 20 cover all retained CORE-Bench
+  experiment runs (15 test, 5 training capsules). 2 of 2: small study, scored by the author."
+  The guided review mode capture plays under "Then two participants tried the guided review
+  mode. The automatic scorer had marked two of the cases correct."
+- Slide 10 ("What ReproScout delivers", same navy grid background as slide 1): three large lines
+  with check icons ("Every answer opens the exact output behind it", "Every change to the
+  author's code is flagged", "Every failure keeps its evidence"), a small line "Limit: needs a
+  prepared project (code, data, questions, environment).", then
+  `https://wuhubing.github.io/reproscout/` and `https://github.com/Wuhubing/reproscout`.
 - No slide text, caption or subtitle uses internal version labels.
 
 ---
@@ -277,6 +291,9 @@ both gave this reason.
 | GPT-5.4 mini | "G-P-T five point four mini" |
 | 0.83 | "zero point eight three" |
 | 41 | "forty-one" |
+| 368 | "three hundred sixty-eight" |
+| 4,448 | "four thousand four hundred forty-eight" |
+| CORE-Bench | "Core Bench" |
 | MIT 1.125 | "M-I-T one point one two five" (title slide only, not spoken) |
 
 ---
@@ -291,10 +308,10 @@ both gave this reason.
 | 4 | Code 1/3 | `controlled.py:54-57`, `:143-151` — only hash-verified author files run | §4 ¶1–2 |
 | 5 | Code 2/3 | `controlled.py:228-232`, `:104-111` — answers must cite a successful run | §4 ¶3 |
 | 6 | Code 3/3 | `validation.py:82-95` — the source audit, with the diabetes run's result | §4 ¶4–5 |
-| 7 | Demo | Same-run crops: cited stdout line 3 + web-app evidence inspector | §5 ¶1 |
-| 8 | Demo | [screen recording: blocked run] / [guided review mode] + blocker facts + 41/41 | §5 ¶2–4 |
-| 9 | Risk / results | Number cards: 4 refused · 41/41 · 2 of 2, with scope captions | §6 ¶1–2 |
-| 10 | Risk / close | Participants' reason (summary), limit, URLs | §6 ¶3–4 |
+| 7 | Demo | Same-run crops: cited stdout line 3 + web-app evidence inspector (enlarged) | §5 ¶1 |
+| 8 | Demo | Blocker facts + 41/41 + guided review mode cards | §5 ¶2–4 |
+| 9 | Results | Number cards: 368 runs · 4,448 files · 20 capsules · 2 of 2, one-line footnote | §6 ¶1–2 |
+| 10 | Close | Strengths recap (three check lines), limit, URLs | §6 ¶3 |
 
 The deck is generated by `deliverables/final-video/build_deck.py` from the instructor template
 (python-pptx; see its docstring). Snippet text was checked against the source; the only
@@ -316,7 +333,12 @@ All media live under the gitignored `private/final-video-v2/`; the tools are in 
    the author's enrolled cloned voice (Qwen TTS, authorized by the author), one request per
    section, spoken forms from the pronunciation list; each take checked with Qwen ASR and
    regenerated when a word was misheard. Long pauses shortened with
-   `scripts/video/tighten_pauses.py` (speech untouched). Disclose the cloned voice in the video
+   `scripts/video/tighten_pauses.py` (speech untouched). Final cut v3: only Results and the
+   ending were regenerated (sections `09-results-v3`, `10-close-v3`; 4 TTS + 4 ASR requests); the
+   assembled narration plays at 1.04× with pitch preserved (ffmpeg `atempo`), and every section
+   was re-checked with ASR at that speed (`scripts/video/asr_check.py`, 10 requests): 2 single-word
+   ASR differences remain, "path"→"pass" in Demo 2 (also present at 1.00× in the v2 audio) and
+   "ReproScout"→"ReproScore" in the ending (present in all three takes). Disclose the cloned voice in the video
    description.
 3. **Assembly** (`scripts/video/assemble.py`): slides and captures on a dark stage with the
    subtitles in a band below (never over slide text or UI), cues timed from ASR word timestamps,
