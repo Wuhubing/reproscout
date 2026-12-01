@@ -461,3 +461,42 @@ def test_regeneration_keeps_hand_written_sections():
     assert again.startswith("# Title\n\nDesign notes.")
     assert "tables v2" in again and "tables v1" not in again
     assert again.rstrip().endswith("Small n.") and again.count("# Independent review study") == 0
+
+
+def test_public_output_emits_no_free_text_responses(tmp_path):
+    secret_reason, secret_step, secret_note = "PASTED-REASON-123", "STEP-456", "RAW-NOTE-789"
+    log = tmp_path / "log.csv"
+    columns = [*summary.COLUMNS, "study_round"]
+    with log.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerow(
+            {
+                **{c: "" for c in columns},
+                **row(case="case-3", reason=secret_reason, next_step=secret_step),
+                "stuck_point": secret_note,
+                "facilitator_judgement": "partial",
+                "study_round": "web-guided",
+            }
+        )
+    rows = summary.read_rows([log])
+    rows[0]["log"] = {
+        "session": "20990101T000000Z-deadbeef",
+        "seconds_on_case": 1.0,
+        "found_basis": "key_evidence",
+        "tabs_opened": [],
+        "checklist_steps": [],
+        "trace_opened": False,
+    }
+    summary.apply_public_notes(rows, {"P1/case-3": "reviewed paraphrase"})
+    result = summary.public_summary(summary.summarize_rounds(rows, KEY))
+    text = json.dumps(result) + summary.markdown_rounds(result)
+    for secret in (secret_reason, secret_step, secret_note, "deadbeef"):
+        assert secret not in text
+    group = result["rounds"]["web-guided"]
+    for out in group["rows"]:
+        assert set(out) <= {*summary.PUBLIC_ROW_FIELDS, "reason_given", "next_step_given", "log"}
+        assert not {"reason", "next_step", "stuck_point", "hint_text"} & set(out)
+        assert "session" not in out.get("log", {})
+    assert group["stuck_points"][0]["scorer_note_paraphrase"] == "reviewed paraphrase"
+    assert summary.PUBLIC_STUCK_HEADING in text

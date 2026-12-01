@@ -185,8 +185,7 @@ uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 ```
 
-The current suite passes 83 software tests (`uv run pytest`, 2026-11-29); deterministic
-environment checks run separately through `reproscout validate`.
+At this checkout, `uv run pytest -q` reports 186 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
 Tests cover unsafe archives, stale result exclusion, evidence boundaries, original
 numeric scoring, cached-token accounting, pre-dispatch reservations, and freeze
 integrity. Container checks are run separately through `validate`.

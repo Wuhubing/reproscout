@@ -5,6 +5,10 @@
         --sessions private/review-study/sessions private/review-study/session-log.csv
 
 Writes reports/independent-review-study.json and docs/independent-review-study.md.
+Output is public by default: an allowlist of pseudonymous scores and derived interaction
+measures. Free-text responses (reason, next step), raw facilitator notes and raw session ids
+are dropped; scorer notes come only from ``--notes`` (reviewed paraphrases keyed
+``participant/case``). ``--full`` writes everything, for private use only.
 Rows whose found_evidence and decision are both blank are treated as not yet run. Only rows
 with an explicit facilitator judgement (facilitator_judgement) count toward ground-truth
 totals; others are reported as unscored. The decision-only comparison is a diagnostic.
@@ -110,6 +114,29 @@ ASSISTANCE = ("aided", "unaided", "unknown")
 STUCK_HEADING = (
     "Stuck points and scorer notes (facilitator's notes; participants' words only in quotes)"
 )
+PUBLIC_STUCK_HEADING = "Scorer notes (facilitator's paraphrases; no participant quotations)"
+# Public output is an allowlist: free-text responses (reason, next step), raw facilitator
+# notes, and raw session identifiers never leave the private logs.
+PUBLIC_ROW_FIELDS = (
+    "participant",
+    "prior_exposure",
+    "case",
+    "study_round",
+    "found_evidence",
+    "seconds_to_find",
+    "decision",
+    "numeric_support",
+    "original_execution_support",
+    "facilitator_judgement",
+    "judgement",
+    "decision_only_diagnostic",
+    "support_agreement",
+    "hints_given",
+    "move_on_prompts",
+    "substantive_hints",
+    "assistance",
+)
+PRIVATE_LOG_FIELDS = ("session",)
 GENERATED_BEGIN = "<!-- BEGIN GENERATED: scripts/summarize_review_study.py -->"
 GENERATED_END = "<!-- END GENERATED -->"
 
@@ -253,7 +280,9 @@ def read_sessions(directory: Path, key: dict) -> dict:
         answers = submit.get("answers", {})
         numeric = SUPPORT_CODE.get(answers.get("numeric_support"), "")
         execution = SUPPORT_CODE.get(answers.get("execution_support"), "")
-        numeric = numeric if present else "na"
+        if not present:
+            # Keep the participant's own selection; only a blank becomes "no claimed value".
+            numeric = numeric or "na"
         considered = [execution] + ([numeric] if numeric != "na" else [])
         decision = (
             "accept"
@@ -542,6 +571,39 @@ def markdown_rounds(summary: dict) -> str:
     return "\n".join(lines)
 
 
+def apply_public_notes(rows: list[dict], notes: dict[str, str]) -> list[dict]:
+    """Replace raw facilitator notes with reviewed paraphrases (key ``participant/case``)."""
+    for row in rows:
+        row["stuck_point"] = notes.get(f"{row['participant']}/{row['case']}", "")
+    return rows
+
+
+def public_row(row: dict) -> dict:
+    out = {k: row[k] for k in PUBLIC_ROW_FIELDS if k in row}
+    out["reason_given"] = bool(row.get("reason")) and row["reason"].lower() != NO_REASON
+    out["next_step_given"] = bool(row.get("next_step"))
+    if row.get("log"):
+        out["log"] = {k: v for k, v in row["log"].items() if k not in PRIVATE_LOG_FIELDS}
+    return out
+
+
+def public_summary(summary: dict) -> dict:
+    """Allowlisted copy of a ``summarize_rounds`` result for committing."""
+    groups = list(summary.get("rounds", {}).values())
+    groups += list(summary.get("author_self", {}).get("rounds", {}).values())
+    for group in groups:
+        group["public"] = True
+        group["rows"] = [public_row(r) for r in group["rows"]]
+        for note in group["stuck_points"]:
+            note["scorer_note_paraphrase"] = note.pop("stuck_point")
+    summary["public"] = True
+    summary["public_note"] = (
+        "Pseudonymous scores, derived interaction measures and facilitator-written scorer "
+        "paraphrases only. Complete participant responses and raw session identifiers are private."
+    )
+    return summary
+
+
 def relabel(rows: list[dict], labels: dict[str, str]) -> list[dict]:
     """Rename participant ids (e.g. web log id p1 -> W1) before anything is summarized."""
     for row in rows:
@@ -649,9 +711,10 @@ def markdown(summary: dict) -> str:
             f"| {cell(p['participant'])} | {cell('; '.join(p['prior_exposure']))} | {p['rows']} | "
             f"{p['found_evidence']} | {judgement_text(p)} | {p['hints_given']} |"
         )
-    lines += ["", f"## {STUCK_HEADING}", ""]
+    heading = PUBLIC_STUCK_HEADING if summary.get("public") else STUCK_HEADING
+    lines += ["", f"## {heading}", ""]
     lines += [
-        f"- {cell(s['participant'])}, {s['case']}: {cell(s['stuck_point'])}"
+        f"- {cell(s['participant'])}, {s['case']}: {cell(s.get('stuck_point', s.get('scorer_note_paraphrase')))}"
         for s in summary["stuck_points"]
     ] or ["- None recorded."]
     lines += ["", "## Hints given (facilitator's words)", ""]
@@ -672,11 +735,24 @@ def main() -> None:
     parser.add_argument(
         "--label", action="append", default=[], metavar="OLD=NEW", help="rename a participant id"
     )
+    parser.add_argument(
+        "--notes",
+        type=Path,
+        help="JSON {participant/case: paraphrase} of reviewed scorer notes for public output",
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="write unredacted output (responses, raw notes, session ids); never commit it",
+    )
     args = parser.parse_args()
     labels = parse_labels(args.label)
     logs = args.logs or default_logs()
     key = json.loads(args.key.read_text()) if args.key.is_file() else {"cases": []}
     rows = relabel(read_rows(logs, read_sessions(args.sessions, key)), labels)
+    if not args.full:
+        notes = json.loads(args.notes.read_text()) if args.notes else {}
+        apply_public_notes(rows, notes)
     if not rows:
         summary = placeholder()
         doc = markdown(summary)
@@ -686,6 +762,8 @@ def main() -> None:
         summary = summarize_rounds(rows, key)
         if labels:
             summary["participant_labels"] = labels
+        if not args.full:
+            summary = public_summary(summary)
         doc = markdown_rounds(summary)
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(json.dumps(summary, indent=2) + "\n")

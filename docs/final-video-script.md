@@ -35,10 +35,10 @@ acceptance scene all describe the same recorded attempt. Open them offline: unzi
 | 3 | Walkthrough: a completed run | 0:45–1:45 | 142 | 61 |
 | 4 | A blocked run with partial evidence | 1:45–2:33 | 111 | 48 |
 | 5 | End-to-end acceptance | 2:33–3:32 | 137 | 59 |
-| 6 | Independent reviewer study | 3:32–4:12 | 95 | 41 |
+| 6 | Independent reviewer study | 3:32–4:12 | 94 | 40 |
 | 7 | Scope and limits | 4:12–4:33 | 48 | 21 |
 | 8 | Close | 4:33–4:51 | 42 | 18 |
-| | **Total** | **≈ 4:51 (≈ 4:54 with the 3 s citation hold)** | **680** | **≈ 291** |
+| | **Total** | **≈ 4:51 (≈ 4:54 with the 3 s citation hold)** | **679** | **≈ 291** |
 
 Word counts exclude the source comments. Re-time against the recorded narration, including the
 3-second hold on the citation in Scene 3.
@@ -186,7 +186,7 @@ web-guided reviewers (W1, W2) are counted; the pilot is mentioned, not pooled.
 
 **Narration**
 
-> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then two reviewers who didn't build ReproScout each reviewed five cases, with no hints. <!-- JSON rounds.web-guided: participants 2, main_totals.hints_given 0 --> Both caught modified author code, and a regression coefficient cited as a median. <!-- per_case case-2 and case-4: judgement Y 2 of 2 --> Of eight main-case answers, four were fully right, four partly right, none wrong. <!-- main_totals.judgement Y 4 / partial 4 / N 0 --> Both stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3 and case-5: partial 2 of 2 --> With two reviewers, this is formative: it finds problems; it doesn't prove better review.
+> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then two reviewers who didn't build ReproScout each reviewed five cases, with no hints. <!-- JSON rounds.web-guided: participants 2, main_totals.hints_given 0 --> Both caught modified author code, and a regression coefficient cited as a median. <!-- per_case case-2 and case-4: judgement Y 2 of 2 --> Of eight main-case answers, I scored four Y, four partial, none N. <!-- main_totals.judgement Y 4 / partial 4 / N 0 --> Both stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3 and case-5: partial 2 of 2 --> With two reviewers, this is formative: it finds problems; it doesn't prove better review.
 
 **On screen**
 
@@ -324,8 +324,8 @@ answers the question correctly is still the reviewer's judgment.
 Two independent reviewers who had not built ReproScout, a classmate and my roommate, each
 reviewed five cases in the app's study mode. The app showed the task, a checklist and a status
 strip on every case, and hid the scorer's verdict; I gave no hints. Both caught the modified
-author code and the coefficient cited for a median; over the main cases they scored four fully
-right, four partly right and none wrong. Both were weak on the blocked run's next step and on
+author code and the coefficient cited for a median; over the main cases I scored four Y, four
+partial and none N under the rubric. Both were weak on the blocked run's next step and on
 saying what in a figure supported their answer. It is formative, n = 2, with no comparison
 workflow.
 <!-- reports/independent-review-study.json rounds.web-guided; docs/independent-review-study.md "Web-guided results" -->
@@ -333,16 +333,16 @@ workflow.
 **8. Why did the pilot fail?**
 The pilot used static report pages with the task on a separate sheet, two report layouts and
 the scorer's "Correct = True" visible, and an AI chat assistant facilitated. The participant
-didn't know what to look for, accepted every row that showed "Correct", and got all four main
-cases wrong. That is why I built study mode. But the two rounds differ in several things at
+didn't know what to look for, accepted every row that showed "Correct", and I scored all four
+main cases N. That is why I built study mode. But the two rounds differ in several things at
 once, so I can't credit the improvement to any single change.
 <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)", "Limitations" -->
 
 **9. Who scored it?**
-I did. I wrote the cases and a rubric before the sessions, facilitated, and scored each answer
+I did. I wrote the cases and a rubric before the sessions, facilitated the web round (an AI chat
+assistant facilitated the pilot), and scored each answer in both rounds
 Y, partial or N; a decision alone never earns Y. So the scoring isn't blind, the sample is two
-people I know, and the cases are mine. The rubric, per-case tables and stuck points are in the
-repository; the private key and logs are not.
+people I know, and the cases are mine. The public write-up contains case descriptions, a summary of the scoring criteria, per-case tables and scorer notes; the full rubric, case key and complete session records remain private.
 <!-- docs/independent-review-study.md "Design" (Scoring), "Limitations" -->
 
 **10. What would you do next?**

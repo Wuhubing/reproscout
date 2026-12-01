@@ -449,6 +449,42 @@ def test_log_derives_found_evidence_time_and_answers(tmp_path):
     assert three["log"]["tabs_opened"] == ["execution"] and not three["log"]["interrupted"]
 
 
+def test_no_answer_case_keeps_participant_numeric_selection(tmp_path):
+    write_session(
+        tmp_path,
+        "P6",
+        [
+            (200.0, "case_start", "case-3", {"answer_present": False, "cited_evidence": []}),
+            (260.0, "case_submit", "case-3", answers("not_supported", next_step="x")),
+        ],
+    )
+    fields = summary.read_sessions(tmp_path, KEY)[("P6", "case-3")]["fields"]
+    assert fields["numeric_support"] == "N" and fields["decision"] == "reject"
+    rows = [
+        {
+            **{c: "" for c in summary.COLUMNS},
+            **fields,
+            "participant": "P6",
+            "case": "case-3",
+            "prior_exposure": "none",
+        }
+    ]
+    key = {
+        "cases": [
+            {
+                "case": "case-3",
+                "label": "D",
+                "expected": {"numeric_support": "na"},
+                "decision_diagnostic": {"accept": "Y", "reject": "N", "unsure": "partial"},
+            }
+        ]
+    }
+    row = summary.validate(rows[0], "test")
+    result = summary.summarize([row], key)
+    assert result["rows"][0]["support_agreement"]["numeric_support"] is False
+    assert result["per_case"][0]["support_agreement"]["numeric_support"] == 0
+
+
 def test_resumed_case_keeps_first_submission_and_spans_sessions(tmp_path):
     write_session(
         tmp_path,
