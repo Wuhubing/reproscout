@@ -1,391 +1,304 @@
-# Final presentation video: script and storyboard (draft)
+# Final presentation video: script fitted to the instructor template (v2)
 
-**Status: draft for the author's review; Scene 6 filled from the finished review study. No audio has been generated.**
-Target length 4:30–5:00. Narration is first person, about 140 words per minute.
-Due before class on 2026-12-03; the instructors play the video and then ask questions.
+**Status: script approved in wording by the author; restructured into the instructor template's
+seven sections. No audio has been generated. Screen recordings still to capture (see the end).**
 
-**Sources.** Use the acceptance evidence on `origin/main` at `2d06265`, which includes PR #2. The script branch predates that merge; the paths below exist on main.
-Every claim in the narration is backed by a file in the repository, and lines that contain
-numbers carry an HTML comment naming the results file:
+- Due before class on 2026-12-03. The instructors asked for about 3.5 minutes, focused on the
+  problem, the technology, the code, a working demonstration and the important risks or
+  limitations; clarity and substance over production quality.
+- Template: `deliverable3-template.pptx` (Introduction 10 s, Pitch 30 s, Technology 30 s,
+  Code 1 min, Demo 1 min, Risk 30 s; about 3:40).
+- Deck: [`deliverables/final-video/reproscout-final.pptx`](../deliverables/final-video/reproscout-final.pptx);
+  every slide's speaker notes hold that slide's narration. Previews are in
+  `deliverables/final-video/preview/`.
+- Terms: "participants" are the two people in the review study; "people" or "users" are product
+  users. Never use participant names.
+- Narration is first person plural where the draft had it ("our runs"); read at about 135 words
+  per minute.
 
-- `docs/intended-host-acceptance.md`, section "Recorded runner result" — called **[ACC]** below.
-- `reports/intended-host-acceptance-v11.json`: the MIT-network pass — **[ACC-JSON]**.
-- `reports/intended-host-acceptance/github-46333721931/intended-host-acceptance-v11.json`:
-  the GitHub runner stop — **[GH-JSON]**.
-- `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/`: the two exported
-  reports shown on screen — **[EXPORTS]**.
+## Timing summary (135 wpm)
 
-Record from a checkout containing `2d06265` so the on-screen evidence matches these paths.
+| # | Template section | Template time | Words | Est. time at 135 wpm | Timecode |
+|---|---|---:|---:|---:|---|
+| 1 | Introduction | 0:10 | 24 | 0:11 | 0:00–0:11 |
+| 2 | Pitch | 0:30 | 71 | 0:32 | 0:11–0:42 |
+| 3 | Technology | 0:30 | 68 | 0:30 | 0:42–1:13 |
+| 4 | Code | 1:00 | 116 | 0:52 | 1:13–2:04 |
+| 5 | Demo | 1:00 | 139 | 1:02 | 2:04–3:06 |
+| 6 | Results and risk | 0:30 | 140 | 1:02 | 3:06–4:08 |
+| | **Total** | **3:40** | **558** | **≈ 4:08** | |
 
-Short names for the two exported runs used throughout:
+Word counts cover the narration only (the `>` lines, without source comments), split on
+whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pauses.
 
-- **COMPLETED** = `[EXPORTS]/completed/20261130T013746608947Z-sklearn-diabetes-ols-102-run-A1/`
-- **BLOCKED** = `[EXPORTS]/blocked/20261130T013805404581Z-diabetes-external-validation-blocked-run-A1/`
+**Over budget by about 28 s against the template, mostly in sections 5 and 6**, because the user-approved
+results wording (the scorer framing and the participants' reason) and the closing line are kept
+verbatim. The 41/41 sentence has already moved into the Demo section. If the recorded audio runs
+past 4:00, cut in this order (each cut is a whole sentence, so the rest still reads):
 
-These are the runs from the full acceptance pass, so the walkthrough, the blocked case and the
-acceptance scene all describe the same recorded attempt. Open them offline: unzip, then open
-`report.html` from disk in a browser, with no server and Wi-Fi off.
+1. Code: "Together, these turn 'trust me' into 'check for yourself.'" (−9 words, ≈ 4 s)
+2. Technology: "And GitHub Actions tests every change." (−6 words, ≈ 3 s)
+3. Results: "The scorer alone would have passed both." (−7 words, ≈ 3 s)
+4. Demo: the clause ", saved by the controller, so the agent can't edit it" (−10 words, ≈ 4 s)
 
-## Timing summary
-
-| # | Scene | Timecode | Words | Est. seconds |
-|---|---|---|---|---|
-| 1 | The problem | 0:00–0:20 | 47 | 20 |
-| 2 | What ReproScout does | 0:20–0:45 | 58 | 25 |
-| 3 | Walkthrough: a completed run | 0:45–1:45 | 142 | 61 |
-| 4 | A blocked run with partial evidence | 1:45–2:33 | 111 | 48 |
-| 5 | End-to-end acceptance | 2:33–3:32 | 137 | 59 |
-| 6 | Independent reviewer study | 3:32–4:13 | 97 | 42 |
-| 7 | Scope and limits | 4:13–4:34 | 48 | 21 |
-| 8 | Close | 4:34–4:52 | 42 | 18 |
-| | **Total** | **≈ 4:52 (≈ 4:55 with the 3 s citation hold)** | **682** | **≈ 292** |
-
-Word counts exclude the source comments. Re-time against the recorded narration, including the
-3-second hold on the citation in Scene 3.
-
-The estimates use 140 words per minute and do not include pauses. If the recorded audio
-runs over 5:00, cut first from Scene 3's last paragraph, then from Scene 5's first paragraph.
+Cuts 1–4 together bring the total to 526 words, ≈ 3:54. Do not cut the closing line: it
+carries the agreed limitation ("works on prepared projects").
 
 ---
 
-## Scene 1 — The problem (0:00–0:20)
+## 1. Introduction (0:00–0:11) — template "10 seconds – Introduction"
 
 **Narration**
 
-> Hello, I'm Weibing Wang, and this is ReproScout, my individual project for MIT one point one two five. When a program says it reproduced a scientific result, a reviewer still has to ask: did the original code really run, and does its output actually support the answer?
+> Hi, I'm Weibing Wang, and this is ReproScout. It makes an AI agent's claim that it reproduced a paper's result something you can check.
 
-**On screen**
+**On screen** — Slide 1 (title): "ReproScout — making AI reproduction claims checkable",
+"Weibing Wang · MIT 1.125 · Final".
 
-- Title card: "ReproScout — evidence-linked review of scientific reproductions · Weibing Wang · MIT 1.125".
-- Fade to the top of COMPLETED `report.html` (the run header, with the line "Execution
-  completion, semantic support, source integrity, and answer correctness are separate
-  assessments.").
+<!-- Source: README.md first paragraph (individual MIT 1.125 project by Weibing Wang). -->
 
 ---
 
-## Scene 2 — What ReproScout does (0:20–0:45)
+## 2. Pitch (0:11–0:42) — template "30 seconds – Pitch"
 
 **Narration**
 
-> ReproScout takes a prepared project: original code, data, research questions and a pinned environment. It runs the author's code in an offline Docker sandbox, retains execution output, and links each candidate answer to its cited evidence for a reviewer to judge. Reviews record who made them, and the review and retained evidence export as a portable offline report.
+> More and more people ask AI agents to rerun a paper's code and check its results. But an agent usually hands back one line: "Reproduced. The answer is 0.83." <!-- illustrative; 0.83 is the rounded value (0.8259) the agent reported in study case-2, the modified-code run (private case key; docs/independent-review-study.md case table, case-2) -->
+> In our runs, agents quietly changed the author's code, cited the wrong statistic, and still got marked correct. <!-- docs/independent-review-study.md "Cases": case-2 "Author code modified before the answer was produced", case-4 "Scored correct, but the cited evidence does not show the requested statistic"; the scorer had also marked case-2 correct (see "Scorer status of the two trap cases" in that doc) -->
+> ReproScout makes those claims checkable: every answer links to the exact output behind it, and the report shows whether the author's code was changed. <!-- README.md "Demonstrated contribution and scope" (links from candidate answers to original execution output; input and source-integrity checks) -->
 
-**On screen**
-
-- A three-box diagram: Prepared project → Original code in an offline sandbox → Evidence,
-  review and offline report. Reuse the Scene 02 graphic from the midpoint video
-  (`deliverables/video-demo/storyboard.json`, scene 02) if it still matches.
-- Caption: "Prepared projects only. Importing a repository does not resolve its dependencies."
-
-*Sources: README.md "Demonstrated contribution and scope"; README.md "What works" (no runtime
-network); `docs/video-demo-production.md` "Product story".*
+**On screen** — Slide 2: three cards "Changed the author's code" / "Cited the wrong statistic" /
+"Marked correct anyway", then the one-line value proposition.
 
 ---
 
-## Scene 3 — Walkthrough: a completed run (0:45–1:45)
+## 3. Technology (0:42–1:13) — template "30 seconds – Technology"
 
 **Narration**
 
-> Here is a completed run of an unchanged scikit-learn diabetes regression example. It comes from my acceptance run. I've unzipped the exported report and opened it straight from disk. The app isn't running, and this laptop is offline.
+> Each project runs in an offline Docker sandbox, from an image pinned by its digest. <!-- README.md "What works": archived author images pinned by digest; no runtime network -->
+> The agent is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway. <!-- README.md (Inspect AI as infrastructure; gpt-5.4-mini-2026-03-17); docs/parley-provider.md -->
+> The controller hashes the author's files before and after every run, and every model call has a hard budget. <!-- src/reproscout/controlled.py:143-151 verify() before each execution; src/reproscout/validation.py:78-98 source_audit() at sandbox cleanup; README.md "Budget and pricing" (per-request cost reservation, token cap, at most 20 calls per sample) -->
+> People review results in a React web app, or open a portable report offline. And GitHub Actions tests every change. <!-- frontend/src/main.tsx (React); README.md "What works" (portable HTML reports); .github/workflows/checks.yml (on push and pull_request: pytest, ruff, frontend check) -->
+
+**On screen** — Slide 3: architecture diagram drawn with shapes: Prepared project → Offline Docker
+sandbox ↔ Inspect agent → Controller evidence snapshots + hash audit → Scorer / review → Web app +
+offline report; footer chips "GPT-5.4 mini via MIT Parley · per-call budget · CI on every change".
+
+---
+
+## 4. Code (1:13–2:04) — template "1 minute – Code"
+
+**Narration**
+
+> Three pieces of code do most of the work.
 >
-> The second question asks for the test mean squared error. The candidate answer is two thousand five hundred forty-eight point zero seven. <!-- [ACC-JSON] runs → completed answers 938.24 / 2548.07 / 0.47; COMPLETED/artifacts/step-003.stdout.txt line 3 --> I click its citation, and it opens the retained output at line three. I can check the metric, value and context myself, instead of trusting a generated sentence.
+> First, the agent can't run code it wrote itself. Its only execution tool takes the path of an original author file. If that file isn't in the inventory, or its hash no longer matches, execution is refused. <!-- src/reproscout/controlled.py:1 module docstring ("model-selected original files, never model-written code"); :54-57 author_command() "Only inventoried original author files can execute"; :143-151 verify() "Original input changed or missing; execution refused"; :184-197 execute_author() calls both -->
 >
-> Next, source integrity. The audit checked all four inventoried input files against their hashes, and none changed. <!-- COMPLETED/source-audit.json: checked_files 4, unchanged true -->
+> Second, every answer must cite output from a successful run. An output counts only if the author's script exits cleanly. If a citation points anywhere else, the submission is refused. <!-- src/reproscout/controlled.py:228-232 (verified_execution = exit code 0); :104-111 validate_provenance(); src/reproscout/agent.py:255-268 submit_report() records status "refused" and raises ToolError -->
 >
-> Each question also has a saved review. These say "automated": a script wrote them and only checked that the cited line contains the value. ReproScout records whether a reviewer is a human, an assistant or a script.
+> Third, the source audit. When the sandbox shuts down, it re-hashes every input file and records which ones changed, so any change to the author's code shows up in the report. <!-- src/reproscout/validation.py:78-98 source_audit(): sha256sum of the inventory, writes source-audit.json with checked_files, unchanged, changed_or_missing -->
+>
+> Together, these turn "trust me" into "check for yourself."
 
 **On screen**
 
-1. Finder: the unzipped COMPLETED folder; double-click `report.html`. Show the browser address
-   bar starting with `file://` and the Wi-Fi menu turned off.
-2. Scroll to Q2. Hold on the candidate `2548.07` and its citation link.
-3. Click the citation. It opens `artifacts/step-003.stdout.txt.html#L3`; line 3 is highlighted:
-   `Mean squared error: 2548.07`. Hold for 3 seconds. **This is the interaction the instructors
-   praised, so give it room.**
-4. Back. Scroll to "Input and source integrity". Highlight `"unchanged": true` and
-   `"checked_files": 4` (or show `source-audit.json` side by side).
-5. Scroll to the Q2 review line: `supported (automated: reproscout-intended-host-acceptance
-   (scripted check)) — Automated string check … Metric, object and unit agreement were not judged
-   by a human.` Underline "automated" and "not judged by a human".
+- Slide 4 (code 1/3), during "First…": `src/reproscout/controlled.py:54-57` and `:143-151`;
+  highlighted: the inventory check and the hash comparison with "execution refused".
+- Slide 5 (code 2/3), during "Second…": `controlled.py:228-231` (exit code 0 → `verified_execution`)
+  and `controlled.py:104-111` `validate_provenance`; highlighted: the `raise ValueError(...)`.
+- Slide 6 (code 3/3), during "Third…": `src/reproscout/validation.py:82-95` `source_audit`;
+  highlighted: the `changed = [...]` comparison and `"unchanged"`.
+- Optional (2 s): `agent.py:255-268`, the `status="refused"` record, if there is room.
 
-*Optional insert (2–3 s, no extra narration):* the midpoint app's review screen
-(`deliverables/online-review-v10.png`) to show that the same review fields exist in the
-authenticated app. Keep the label "Development host, earlier run (v10)" visible for the whole insert. It shows
-that the review fields exist, not the v11 `automated` reviewer state; use the v11 export for that.
-
-*Sources: [ACC] Mac mini table, "Completed run" row; [ACC] "Reviews are automated, not human";
-COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
+Snippets on the slides are copied from the source at `ea7cbf5`; only line wrapping and `…`
+elisions differ, and each caption gives the file and line range.
 
 ---
 
-## Scene 4 — A blocked run with partial evidence (1:45–2:33)
+## 5. Demo (2:04–3:06) — template "1 minute – Demo"
 
 **Narration**
 
-> Not every reproduction finishes, and a failure should still be useful. This second project is a small fixture I wrote for acceptance testing; it isn't real science. It prints some internal results, then tries to download a data file its release left out, and the offline sandbox makes that fail.
+> Here's a real run on a scikit-learn regression example. Asked for the test mean squared error, the agent answers 2548.07 and cites line 3 of the output. <!-- reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/completed/…-sklearn-diabetes-ols-102-run-A1/artifacts/step-003.stdout.txt line 3 "Mean squared error: 2548.07"; docs/intended-host-acceptance.md "Completed run" row -->
+> One click opens that exact line, saved by the controller, so the agent can't edit it. <!-- README.md "What works": controller-owned evidence snapshots; the report links to artifacts/step-003.stdout.txt.html#L3 -->
+> The source audit shows all four input files unchanged, and the whole report exports as a folder that opens offline. <!-- COMPLETED/source-audit.json: checked_files 4, unchanged true; docs/intended-host-acceptance.md gates "offline export" -->
 >
-> ReproScout marks the run blocked and gives no answer, but it keeps the partial output and the error traceback. blocker dot json names the cause, an offline dependency, cites the URL error on line forty-three, <!-- BLOCKED/blocker.json evidence line_start 43; [ACC] "Blocked run" row --> and proposes a next action: provide the missing data in a newly prepared input, and keep this attempt. The source audit still shows the inputs unchanged.
-
-**On screen**
-
-1. Open BLOCKED `report.html` offline. Hold on the outcome "blocked" and the two questions with
-   no answer (review: `uncertain (automated …)`).
-2. "Partial output": click into `artifacts/step-003.stdout.txt.html`. Highlight
-   `[2/3] Internal fit coefficient: 938.24`, `[2/3] Internal test mean squared error: 2548.07`
-   and `Wrote partial result /results/internal_fit.txt`. Caption: "Partial output from a failed
-   execution — not verified."
-3. Follow the blocker citation to `artifacts/step-003.stderr.txt.html#L43`:
-   `urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>`.
-4. Show `blocker.json` in a text editor: `"kind": "offline_dependency"`, the evidence entry
-   (`step-003.stderr.txt`, line 43), and `next_action`.
-5. Back in `report.html`: "Input and source integrity", `"unchanged": true`.
-6. Caption for the whole scene: "Synthetic acceptance fixture. The blocker is intentional; the
-   download URL is on the reserved example.org domain."
-
-*Sources: [ACC] "The two examples" and "Blocked run" row; BLOCKED `blocker.json`,
-`artifacts/step-003.stdout.txt`, `artifacts/step-003.stderr.txt`.*
-
----
-
-## Scene 5 — End-to-end acceptance (2:33–3:32)
-
-**Narration**
-
-> You asked for one clean install and review on the intended host. I wrote a driver that follows the README on a fresh machine, then uses only the app's web API: import, run, review, export, restart, and check the exports offline.
+> Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout keeps the partial output, points to the exact error line, and suggests the next step: supply the data and rerun the original code. <!-- BLOCKED/blocker.json: kind offline_dependency, evidence step-003.stderr.txt line_start 43, next_action "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt."; synthetic acceptance fixture (docs/intended-host-acceptance.md "The two examples") -->
 >
-> On the documented target, a fresh GitHub-hosted Ubuntu runner, the locked install, the doctor check, all one hundred sixty-three tests and the image pull passed. <!-- [GH-JSON] tests.counts.passed = 163; [ACC] GitHub runner table "Passed" row --> Then the first model call failed. My model gateway, MIT Parley, is only reachable inside MIT. So the run stopped there, before the blocked example, with zero settled model calls. <!-- [GH-JSON] runs.completed.model_calls = 0; cost_estimated_usd = 0.0; worker log records one unsettled request; actual charges unverified -->
+> On a fresh install inside MIT's network, this whole path passed all 41 end-to-end checks, including the blocked run. <!-- reports/intended-host-acceptance-v11.json: status passed, 41 gates all true; docs/intended-host-acceptance.md Mac mini table. Non-target host (macOS arm64, emulated amd64 containers), one attempt, fresh clone with warm uv cache -->
 >
-> I then ran the same driver inside MIT, on a Mac mini, with the Linux containers emulated. All forty-one gates passed in a single attempt, including the blocked run. <!-- [ACC-JSON] status passed, 41 gates; [ACC] Mac mini table "Status" row --> That isn't the documented target, and one attempt isn't a reliability measurement.
+> Last, the guided review mode: the same checklist on every case, and the automatic score hidden. <!-- docs/independent-review-study.md "Guidance comes from the product" and "Scorer correctness hidden"; src/reproscout/study.py -->
 
 **On screen**
 
-1. `docs/intended-host-acceptance.md` on GitHub, scrolled to "Recorded runner result". Two
-   panels side by side:
-   - **Left — GitHub runner 46333721931 (documented target):** the GitHub Actions run page or
-     the [ACC] table. Highlight the "Passed" row (uv sync, doctor, pytest 163 passed, image pull),
-     then the "Why it stopped" row (`APIConnectionError`, `terminal_network_failure`), with a caption: "0 settled calls; $0 estimated usage cost; actual charges unverified".
-     Badge: "failed — provider unreachable".
-   - **Right — Mac mini, MIT network (not the documented target):**
-     `reports/intended-host-acceptance-v11.json` in an editor or GitHub's JSON view.
-     Highlight `"status": "passed"`, the `"gates"` object (41 entries, all `true`) and the
-     `"scope"."host"` string that begins "NOT the documented deployment target".
-2. Brief cut to `scripts/intended_host_acceptance.py` or a list of the API calls (import →
-   run → review → export → restart) from [ACC] "What the run does", step 7.
-3. Caption: "Loopback server, not a public hosted service. Reviews scripted (automated).
-   One attempt per host."
-
-*Sources: [ACC] "Scope of what has been shown", both runner tables, "What this does and does not
-show"; [ACC-JSON]; [GH-JSON].*
+1. Slide 7 marker, then **[screen recording: diabetes run]**: open COMPLETED `report.html` offline
+   (unzipped export, `file://` address bar), scroll to Q2, hold on `2548.07`, click the citation
+   → `artifacts/step-003.stdout.txt.html#L3` with line 3 highlighted (hold 2–3 s); back to
+   "Input and source integrity" (`checked_files: 4`, `unchanged: true`).
+2. **[screen recording: blocked run]**: BLOCKED `report.html`; outcome "blocked"; partial stdout;
+   follow the blocker citation to `step-003.stderr.txt.html#L43`; show the next action.
+   Caption: "Synthetic acceptance fixture; the blocker is intentional."
+3. During the 41-checks sentence: Slide 8 (41/41 card) or `reports/intended-host-acceptance-v11.json` with
+   `"status": "passed"` and the gates. Caption: "One attempt, MIT network, Mac mini — not the
+   documented Linux target."
+4. **[screen recording: guided review mode]** (≈ 5 s): study-mode start page and a case page
+   with the checklist and status strip (`reproscout serve --study`, participant code
+   `recording`, do not submit; command in "Recordings to capture").
+5. Fallback stills if a recording is not ready: Slide 7 shows
+   `deliverables/new-project-export-v9.png` (retained stdout of the diabetes example, cropped)
+   and `deliverables/workspace-review-v8.png` (evidence inspector in the web app, a different
+   project); both are labelled on the slide. Slide 8 carries the blocked-run facts
+   (`blocker.json`), the 41/41 card and the guided-review card.
 
 ---
 
-## Scene 6 — Independent reviewer study (3:32–4:13)
-
-Numbers come from `reports/independent-review-study.json` (round `web-guided`, which holds only
-the first-exposure reviewer W2, `main_totals`) and the interpretation from
-`docs/independent-review-study.md`. W1 is the pilot participant repeating the cases
-(`repeat_participants`); mention it only as a repeat, never as a second independent reviewer.
+## 6. Results and risk (3:06–4:08) — template "30 seconds – Risk"
 
 **Narration**
 
-> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then a first-time reviewer did five cases, with no hints. <!-- JSON rounds.web-guided: participants 1, main_totals.hints_given 0 --> They caught modified author code and a coefficient cited as a median; I scored two main cases Y, two partial. <!-- per_case case-2, case-4 Y; main_totals.judgement Y 2 / partial 2 / N 0 --> They stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3, case-5 partial --> The pilot participant repeated the cases and received the same scores; that repeat is reported separately. <!-- repeat_participants.rounds.web-guided --> With one first-time reviewer, this is formative: it finds problems, nothing more.
+> The controls work. In our strictest runs, ReproScout refused four answers that couldn't be traced to a successful run of the author's code. <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Supported": "4 non-null submissions were refused for lacking provenance" (v6 condition B, controlled execution) -->
+>
+> Two participants then tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. <!-- docs/independent-review-study.md "Web-guided results" (case-2 and case-4: Y for both W1 and W2) and "Scorer status of the two trap cases"; reports/independent-review-study.json rounds.web-guided per_case and repeat_participants. W1 is a repeat of pilot participant P1; W2 is the only first-exposure reviewer (see Q&A) -->
+>
+> They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith a result from code that might have been changed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase, not verbatim) -->
+>
+> Today ReproScout works on prepared projects, and it's open source: you can browse real reports on our public website, or install the app and run it yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6) -->
 
 **On screen**
 
-1. The study-mode start page: task, four-step checklist, participant-code field. (≈ 6 s,
-   during the first two sentences.)
-2. A case page with the status strip (answer present, original execution, author inputs
-   unchanged/changed, blocker) and the checklist above the evidence. Use case-2, with the
-   source-integrity panel showing the changed author file. (≈ 12 s.)
-3. The "web-guided, first exposure" per-case table from `docs/independent-review-study.md`,
-   highlighting the case-2 and case-4 rows (Y) and the case-3 and case-5 rows (partial). (≈ 12 s.)
-4. Caption for the whole scene: "Formative study: 1 first-time reviewer; the pilot participant's
-   repeat shown separately. Author-facilitated and author-scored. No comparison with an ordinary
-   review workflow."
-5. No participant names, faces, voices or session recordings.
-
-**Where to capture the study-mode screens** (facilitator host, which has the gitignored
-`private/review-study/` files):
-
-```bash
-uv run python scripts/build_review_study_workspace.py \
-    --spec private/review-study/case-spec.json --out private/review-study/workspace
-uv run reproscout serve --study private/review-study/workspace \
-    --study-log private/review-study/recording-sessions --port 8765
-```
-
-Open `http://127.0.0.1:8765`, enter a participant code such as `recording`, and do not
-submit any case. `--study-log` keeps the recording out of the real session logs.
-
-*Sources: `reports/independent-review-study.json`; `docs/independent-review-study.md`
-("Summary", "Web-guided results", "Limitations"); `deliverables/review-study/protocol-template.md`.*
-
----
-
-## Scene 7 — Scope and limits (4:13–4:34)
-
-**Narration**
-
-> On scope: ReproScout is an evidence-linked review workflow for prepared projects. It doesn't reproduce arbitrary papers automatically, it isn't publicly hosted yet, and I haven't shown that it makes researchers faster or more accurate. Earlier lesson experiments did not establish a benefit and are kept as historical research.
-
-**On screen**
-
-- A plain text card with four lines:
-  - "Shown: answer → retained output, source integrity, attributed review, offline report, blocked-run evidence."
-  - "Not shown: arbitrary papers, public hosting, researcher speed or accuracy."
-  - "Lesson experiments: no established benefit; historical research."
-  - "Pass on the documented target: still needed."
-- Optional: README.md, the "Demonstrated contribution and scope" paragraph and the
-  "Historical research" heading below it.
-
-*Sources: README.md "Demonstrated contribution and scope" and its lesson paragraph;
-`audits/aris/RESULT_TO_CLAIM.md` R1 (no) and P1 ("Not supported" list);
-`audits/aris/FINAL_STRETCH_PLAN.md` §4.*
-
----
-
-## Scene 8 — Close (4:34–4:52)
-
-**Narration**
-
-> Next, I want a full pass on the documented target with a model provider it can reach, more independent review sessions, and negative tests of the execution boundary. Keep the original computation, show the evidence, and record who judged it. Thank you.
-
-**On screen**
-
-- The COMPLETED report with the stdout citation open (same frame as Scene 3, step 3).
-- End card: repository URL `github.com/Wuhubing/reproscout`, the read-only evidence website
-  `wuhubing.github.io/reproscout`, "Weibing Wang · MIT 1.125".
-
-*Sources: [ACC] "What this does and does not show" (a GitHub-hosted run would need a different
-provider); `audits/aris/RESULT_TO_CLAIM.md` R2 "Next" (negative integration cases) and P1 "Next".*
+- Slide 9: three large-number cards: **4** answers refused (no trace to a successful original
+  run) · **41/41** end-to-end checks (fresh install, MIT network) · **2 of 2** participants caught
+  both traps the scorer passed. Small caption under the cards: "v6 controlled runs ·
+  one attempt, non-target host · formative study, author-scored, one participant was a repeat".
+- Slide 10: the participants' reason in third person, marked "Paraphrase relayed by the facilitator
+  after the sessions; not a verbatim quote"; a "Limit: works today on prepared projects" box; then
+  "Open source", `https://wuhubing.github.io/reproscout/` and `https://github.com/Wuhubing/reproscout`.
 
 ---
 
 ## Claims the video must not make
 
-- Public hosting of the execution app (the website is a read-only archive).
-- Any speed, accuracy or usability benefit for researchers.
-- General reproduction of arbitrary papers or repositories.
-- A lesson effect, or that lessons were tested as the only intervention.
-- That the full pass ran on the documented amd64 Linux target, or that it measures reliability.
-- That the automated or assistant reviews are human validation.
-- That the review study shows usability, or that the improvement over the pilot comes from any single change.
+- A public hosted execution service, or a promise of one (the website is a read-only archive).
+- A larger study, or any speed, accuracy or usability benefit for researchers.
+- That the full pass ran on the documented amd64 Linux target, or that one attempt measures reliability.
+- That the two participants were both first-time reviewers (W1 repeated the pilot).
+- That the participants' reason is a verbatim quote.
+- General reproduction of arbitrary papers; any lesson effect.
 
 ---
 
 ## Likely Q&A
 
-**1. Why didn't the GitHub run complete?**
-Everything before the model call passed on the GitHub runner: the locked install, `doctor`, 163
-tests, the frontend rebuild and the image pull. The first model call failed with a connection
-error because MIT Parley is only reachable from the MIT network, so the blocked example never ran.
-The ledger recorded zero settled calls and zero estimated model cost, with one unsettled request;
-actual provider charges were not verified. A full pass on that runner needs a provider it can
-reach; that is the next acceptance step.
-<!-- [ACC] GitHub runner table; [GH-JSON] runs.completed.model_calls = 0, cost_estimated_usd = 0.0; github-46333721931/worker-sklearn-diabetes-ols-102.log (one unsettled request, charges unverified) -->
+**1. Did the end-to-end acceptance pass on the documented target?**
+No. On a fresh GitHub-hosted Ubuntu runner, the locked install, `doctor`, all 163 tests and the
+image pull passed, then the first model call failed: MIT Parley is reachable only inside MIT. The
+41/41 pass ran once on a Mac mini inside the MIT network, with the Linux containers emulated, so it
+is not the documented target and one attempt is not a reliability measurement.
+<!-- docs/intended-host-acceptance.md "Recorded runner result"; reports/intended-host-acceptance-v11.json scope.host -->
 
-**2. Why does the Mac mini run count for anything if it isn't the target?**
-It shows that the whole import → run → review → export → restart path works against the real
-provider, including a blocked run, with all 41 gates computed from measured values. It doesn't
-show that the documented amd64 Linux deployment passes end to end, because the containers ran
-under emulation on Apple Silicon. Together, the two runs cover the target's install and the full
-path, but not both on one host.
-<!-- [ACC-JSON]; [ACC] "What this does and does not show" -->
+**2. Were both participants first-time reviewers?**
+No. One had taken a static-pack pilot of the same five cases a few hours earlier and then repeated
+them in the guided mode, so their result is a repeat, confounded by learning. The headline
+first-exposure result is one person (W2), who caught both traps with no hints. The repeat
+participant also caught both.
+<!-- docs/independent-review-study.md "Participant ids", "Limitations" (Repeat participant) -->
 
-**3. What is synthetic in what you showed?**
-The blocked project is a fixture I wrote for acceptance; its missing file and its download
-failure are intentional, and the URL is on the reserved example.org domain. The reviews in the
-acceptance run were written by a script and are labelled `automated`. The diabetes example is
-the unchanged upstream scikit-learn example, and its numbers come from a real run.
-«If the narration is generated with the authorized cloned voice, add: the narration voice is
-synthetic, generated from my own reference recording.»
-<!-- [ACC] "The two examples", "Reviews are automated, not human"; docs/video-demo-production.md -->
+**3. Who scored the study?**
+I did, against a rubric written before the sessions; I also wrote the cases and facilitated the
+web round. There was no blind second scorer. "Caught" means the reason pointed at the changed
+author file (case-2) or the coefficient-versus-median mismatch (case-4), scored Y.
+<!-- docs/independent-review-study.md "Scoring", "Limitations" (Not blind) -->
 
-**4. What does "verified execution" mean, and what doesn't it mean?**
-In the version-six experiments, a run counted as verified original execution when the agent
-could execute only hash-checked original author entry points through controller wrappers, and
-every non-null answer cited output from a successful execution in that same run. It is a check of
-execution restrictions and output lineage. It does not mean the answer is semantically correct
-or that the paper was fully reproduced; that takes a separate review.
-<!-- audits/aris/RESULT_TO_CLAIM.md R2; README.md v0.6.0 section -->
+**4. Two people is tiny. What does it show?**
+That the guided mode made the two traps findable without hints for these two people, compared with
+a static-pack pilot that caught neither. It is formative: no usability claim, no comparison with an
+ordinary review workflow, and blocked-run next steps and figure reasoning stayed weak (both
+partial).
+<!-- docs/independent-review-study.md "Summary", per-case tables (case-3, case-5 partial) -->
 
-**5. What did the lesson experiments show?**
-They did not establish that failure-derived lessons improve reproduction success. Results were
-mixed across versions, the later versions also changed the tools, and the tasks had been seen
-before, so the comparisons cannot isolate a lesson effect. They also don't show that lessons
-never help; that would need a fresh cohort where the lesson text is the only difference.
-<!-- audits/aris/RESULT_TO_CLAIM.md R1; README.md "Historical research" -->
+**5. What were the four refused answers, and does "verified" mean correct?**
+In the v6 controlled runs, four non-null submissions cited output that was not from a successful
+original execution, and the tool refused them. Passing that check shows execution restrictions and
+output lineage, not semantic correctness; whether the number answers the question is still the
+reviewer's job, which is exactly what the case-4 trap tests.
+<!-- audits/aris/RESULT_TO_CLAIM.md R2 "Supported" and "Not supported" -->
 
-**6. How do you know the agent didn't just make up the number?**
-The answer has to cite a line in output retained from this run, and the report links that
-citation to the exact line, so anyone can open it and read the value. The source audit checks
-that the inventoried inputs were unchanged. That shows where a number came from; whether it
-answers the question correctly is still the reviewer's judgment.
-<!-- [ACC] Gates "Links and citations", "Input audit" -->
+**6. Can someone outside MIT run it?**
+They can install it, run the tests and browse the reports and the public website. A new execution
+needs a model provider: the recorded runs used MIT Parley, which only works inside MIT; the model
+calls go through Inspect's OpenAI provider, so another OpenAI-compatible endpoint can be set with
+`OPENAI_BASE_URL`, but the acceptance pass has only been recorded with Parley.
+<!-- docs/parley-provider.md; README.md "Budget and pricing" -->
 
-**7. How did you test with users?**
-Two people who had not built ReproScout, a classmate and my roommate. The classmate first took a
-static-pack pilot; my roommate then reviewed the five cases in the app's study mode as a
-first-time reviewer. The app showed the task, a checklist and a status strip on every case, and
-hid the scorer's verdict; I gave no hints. My roommate caught the modified author code and the
-coefficient cited for a median; of the four main cases I scored two Y and two partial under the
-rubric, with weak spots on the blocked run's next step and on saying what in a figure supported
-the answer. The classmate also repeated the cases in study mode that evening and scored the
-same, but as a repeat, not an independent first look. It is formative, one first-time reviewer,
-with no comparison workflow.
-<!-- reports/independent-review-study.json rounds.web-guided and repeat_participants; docs/independent-review-study.md "Web-guided results" -->
+**7. What is synthetic in the demo?**
+The blocked project is a fixture written for acceptance testing; its missing file is intentional.
+The acceptance reviews were scripted and are labelled `automated`. The diabetes example is the
+unchanged scikit-learn example, and its numbers come from a real run.
+<!-- docs/intended-host-acceptance.md "The two examples", "Reviews are automated, not human" -->
 
-**8. Why did the pilot fail?**
-The pilot used static report pages with the task on a separate sheet, two report layouts and
-the scorer's "Correct = True" visible, and an AI chat assistant facilitated. The participant
-didn't know what to look for, accepted every row that showed "Correct", and I scored all four
-main cases N. That is why I built study mode. The same person did much better when repeating
-the cases in study mode, but they had already seen the cases and the pilot chat had shown the
-case types, so that improvement says little about the redesign.
-<!-- docs/independent-review-study.md "Pilot (static pack, n = 1)", "Limitations" -->
-
-**9. Who scored it?**
-I did. I wrote the cases and a rubric before the sessions, facilitated the web round (an AI chat
-assistant facilitated the pilot), and scored each answer in both rounds
-Y, partial or N; a decision alone never earns Y. So the scoring isn't blind, the sample is two
-people I know (one of them twice), and the cases are mine. The public write-up contains case descriptions, a summary of the scoring criteria, per-case tables and scorer notes; the full rubric, case key and complete session records remain private.
-<!-- docs/independent-review-study.md "Design" (Scoring), "Limitations" -->
-
-**10. What would you do next?**
-First, a full acceptance pass on the documented Linux target with a reachable model provider,
-then a real hosted deployment. Second, more independent review sessions with recruited, unfamiliar reviewers and someone else scoring, plus the three study-mode changes the sessions pointed to: a selectable next step for blocked runs, a one-sentence "why", and asking which part of a figure supports the answer. Third,
-negative tests of the execution boundary, such as modified files, injected arguments and stale
-citations. A new lesson experiment is worth doing only with a fresh, unexposed cohort.
-<!-- audits/aris/RESULT_TO_CLAIM.md R2 "Next", R1 "Next experiment"; FINAL_STRETCH_PLAN.md "Deferred" -->
-
-**Short follow-ups, if asked**
-
-- *Was the Mac install a cold install?* It used a fresh clone and virtual environment with a
-  warm uv download cache. <!-- docs/intended-host-acceptance.md "Scope of what has been shown" and Mac mini table -->
-- *Do the hashes prove the inputs never changed during execution?* They were checked before
-  dispatch and audited afterward; this does not prove continuous immutability.
-  <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Not supported" -->
+**8. Did the participants really say that?**
+It is a paraphrase the facilitator relayed after the sessions, not a recorded quote. One
+participant's wrap-up had first been noted as not recorded; the facilitator later reported that
+both gave this reason.
+<!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" -->
 
 ---
 
-## Recordings and inputs needed from the author
+## Pronunciation list (TTS)
 
-1. **Use the merged evidence.** PR #2 is already on main at `2d06265`; record [ACC], [ACC-JSON], [GH-JSON] and [EXPORTS] from that revision or a descendant.
-2. **Screen recordings to capture** (1920 × 1080):
-   - Scene 3: COMPLETED `report.html` opened from disk with Wi-Fi off; click the Q2 citation to
-     `step-003.stdout.txt.html#L3`; scroll to source integrity and the automated review line.
-   - Scene 4: BLOCKED `report.html`; partial stdout; the stderr link to line 43; `blocker.json` in
-     an editor.
-   - Scene 5: the GitHub Actions page for run 46333721931 (or the [ACC] table) and
-     `reports/intended-host-acceptance-v11.json` with the gates and scope visible.
-   - Scene 6: the study-mode start page and a case page with the status strip (case-2), from
-     `serve --study` as described in Scene 6; then the web-guided per-case table in
-     `docs/independent-review-study.md`.
-   - End card and title card.
-3. **Scene 6:** filled from the finished sessions (Alternative A). Re-check the numbers against
-   `reports/independent-review-study.json` if the summarizer is rerun.
-4. **Voice:** decide whether to record in your own voice or reuse the authorized Qwen cloned
-   voice from the midpoint (`docs/video-demo-production.md`). If cloned, keep the disclosure in
-   the description and Q&A 3. No audio has been generated for this draft.
-5. **Title and description:** update `deliverables/video-demo/youtube-upload.txt` (or add a
-   final-video version) with chapters matching the scene timecodes above, and fill the Project
-   Final (Video) column of the course sheet (`docs/first-delivery.md`, "Course submission").
+| Written | Say |
+|---|---|
+| ReproScout | "REP-roh-scout" (rhymes with "repo scout") |
+| Inspect AI | "in-SPECT A-I" (letters A, I) |
+| SHA / SHA-256 | "shah" / "shah two-fifty-six" (not spoken in the current narration) |
+| Parley | "PAR-lee" |
+| scikit-learn | "SY-kit learn" |
+| 2548.07 | "twenty-five forty-eight point zero seven" |
+| GPT-5.4 mini | "G-P-T five point four mini" |
+| 0.83 | "zero point eight three" |
+| 41 | "forty-one" |
+| MIT 1.125 | "M-I-T one point one two five" (title slide only, not spoken) |
+
+---
+
+## Slide list
+
+| # | Template section | Slide | Narration in notes |
+|---|---|---|---|
+| 1 | Introduction | Title: ReproScout — making AI reproduction claims checkable | §1 |
+| 2 | Pitch | Three "what went wrong" cards + value proposition | §2 |
+| 3 | Technology | Architecture diagram (shapes) + CI line | §3 |
+| 4 | Code 1/3 | `controlled.py:54-57`, `:143-151` — only hash-verified author files run | §4 ¶1–2 |
+| 5 | Code 2/3 | `controlled.py:228-232`, `:104-111` — answers must cite a successful run | §4 ¶3 |
+| 6 | Code 3/3 | `validation.py:82-95` — the source audit, with the diabetes run's result | §4 ¶4–5 |
+| 7 | Demo | [screen recording: diabetes run] + two labelled stills | §5 ¶1 |
+| 8 | Demo | [screen recording: blocked run] / [guided review mode] + blocker facts + 41/41 | §5 ¶2–4 |
+| 9 | Risk / results | Number cards: 4 refused · 41/41 · 2 of 2, with scope captions | §6 ¶1–2 |
+| 10 | Risk / close | Participants' reason (paraphrase), limit, URLs | §6 ¶3–4 |
+
+The deck is generated by `deliverables/final-video/build_deck.py` from the instructor template
+(python-pptx; see its docstring). Snippet text was checked against the source; the only
+difference is the wrapped `ValueError` message on slide 5, which the caption marks "(lines
+wrapped)".
+
+## Recordings to capture (manual)
+
+1. **[screen recording: diabetes run]** — COMPLETED export opened offline (see section 5, item 1).
+   Path: `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/completed/20261130T013746608947Z-sklearn-diabetes-ols-102-run-A1/report.html`.
+2. **[screen recording: blocked run]** — BLOCKED export:
+   `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/blocked/20261130T013805404581Z-diabetes-external-validation-blocked-run-A1/report.html`.
+3. **[screen recording: guided review mode]** — on the facilitator host with the private files:
+
+   ```bash
+   uv run python scripts/build_review_study_workspace.py \
+       --spec private/review-study/case-spec.json --out private/review-study/workspace
+   uv run reproscout serve --study private/review-study/workspace \
+       --study-log private/review-study/recording-sessions --port 8765
+   ```
+
+   Open `http://127.0.0.1:8765`, enter participant code `recording`, and submit nothing.
+4. Narration audio (own voice or the authorized cloned voice; if cloned, disclose it in the
+   video description).
+5. Optional code walk: scroll `src/reproscout/controlled.py` in an editor during section 4 in place
+   of, or after, the code slides.

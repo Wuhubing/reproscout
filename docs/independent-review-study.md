@@ -61,7 +61,11 @@ W2 is the only first-exposure web reviewer and supplies the headline numbers. W1
 
 **W1 wrap-up** (paraphrase relayed by the facilitator and translated into English; not a verbatim quote): the study was very reasonable; everything that should be shown is shown; the project says where there are problems and where there are not; it would be very convenient for reviewing papers later, for example when selected as a conference reviewer.
 
-W2's wrap-up was not recorded.
+W2's wrap-up was not recorded during the session.
+
+**Wrap-up feedback relayed by the facilitator** (added 2026-12-01; a facilitator-relayed paraphrase, not a verbatim quote and not recorded during the sessions): after the sessions, the facilitator reported that both web participants (W1 and W2) said that being able to see the exact cited output and the trace, and to check whether the agent had modified anything, made them more confident than trusting a result from code that might have been changed. This is the only record of W2's wrap-up, and it was reported after the fact, so it carries less weight than the logged decisions above.
+
+**Scorer status of the two trap cases.** The project's automatic scorer had marked the reported answer correct in both case-2 (the value 0.8259 does appear in the output of the modified run) and case-4 (the value matches the reference although the cited lines are a coefficient table). A scorer-only review would therefore have accepted both. Both web participants rejected both (Y for each, above); the pilot participant, who could see the scorer's "Correct = True", accepted both.
 
 ## Generated results
 
@@ -234,7 +238,7 @@ Interaction-log measures (found evidence = opened the cited output at the cited 
 - **Possible pilot exposure.** The AI-chat window contained an earlier author discussion of the case types. The participant was told not to scroll up and reported not seeing that discussion, but exposure cannot be independently ruled out. This affects the pilot and, through the same person, W1.
 - **Participant identity across rounds.** The author confirmed after the sessions that W1 and P1 are the same person; W2 is a different person.
 - **Small, author-designed case set.** Five cases, chosen and written up by the author from the project's own retained runs; one case type each.
-- **Measurement limits.** "Found evidence" in the web round means the cited lines were displayed, not that they were read; the pilot has no interaction log at all. W2's wrap-up was not recorded.
+- **Measurement limits.** "Found evidence" in the web round means the cited lines were displayed, not that they were read; the pilot has no interaction log at all. W2's wrap-up was not recorded during the session; the only record of it is the facilitator's later paraphrase.
 
 ## Reproducing this page
 
