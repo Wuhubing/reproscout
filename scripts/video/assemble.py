@@ -12,7 +12,7 @@ citation click lands on "cites line three").
 
 WORK_DIR (private/final-video-v2) must hold slides/slide-NN.png, captures/<clip>/,
 narration/narration-qa.json, narration/<attempt>.asr.json and narration/tight/<id>.wav/.map.json.
-Writes WORK_DIR/reproscout-final-v3.mp4, .srt, timeline.json and frames/.
+Writes WORK_DIR/reproscout-final-v4.mp4, .srt, timeline.json and frames/.
 """
 
 import difflib
@@ -39,7 +39,7 @@ BAND_TOP = CONTENT_XY[1] + CONTENT[1]
 FONT = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 40)
 MAX_TEXT_W = 1680
 LEAD, GAP, TAIL = 0.6, 0.45, 1.2
-TEMPO = 1.04  # whole narration 4% faster, pitch preserved (ffmpeg atempo), approved for the v3 cut
+TEMPO = 1.08  # whole narration 8% faster, pitch preserved (ffmpeg atempo), approved for the v4 cut
 EXTRA_GAP = {"07-demo1": 1.3}  # time for the offline report after "opens offline"
 
 script = json.loads((REPO / "deliverables/final-video/narration-tts.json").read_text())["sections"]
@@ -286,7 +286,7 @@ for i, s in enumerate(sections):
 bounds.append(TOTAL)
 B = {s["id"]: (bounds[i], bounds[i + 1]) for i, s in enumerate(sections)}
 
-for sid in ("01-intro", "02-pitch", "03-tech", "04-code1", "05-code2", "06-code3", "10-close-v3"):
+for sid in ("01-intro", "02-pitch-v4", "03-tech-v4", "04-code1", "05-code2", "06-code3", "10-close-v4"):
     slide(sec[sid]["slide"], *B[sid])
 
 # Demo 1: slide 7, then the completed run in the web app, then its offline report
@@ -309,33 +309,33 @@ track("completed-offline", t_off, b, [
 ])
 
 # Demo 2: blocked run in the web app, the cited stderr line in its offline report, slide 8
-a, b = B["08-demo2"]
-t_err = cue("08-demo2", "points to the exact") - 0.45
-t_next = cue("08-demo2", "suggests the next") - 0.05
-t_s8 = cue("08-demo2", "on a fresh install") - 0.25
+a, b = B["08-demo2-v4"]
+t_err = cue("08-demo2-v4", "points to the exact") - 0.45
+t_next = cue("08-demo2-v4", "suggests the next") - 0.05
+t_s8 = cue("08-demo2-v4", "to show it works") - 0.25
 track("blocked-app", a, t_err, [
     ("open", None),
-    ("blocker", cue("08-demo2", "gets stuck") + 0.5),
+    ("blocker", cue("08-demo2-v4", "gets stuck") + 0.5),
     ("scroll-inspector", None),
-    ("partial-stdout", cue("08-demo2", "scout keeps") + 0.1),
+    ("partial-stdout", cue("08-demo2-v4", "scout keeps") + 0.1),
     ("@11.45", None),  # same view with the "not found; downloading" line outlined
 ])
 track("blocked-offline", t_err, t_next, [
     ("report-top", None),
-    ("stderr-line43", cue("08-demo2", "exact error") + 0.2),
+    ("stderr-line43", cue("08-demo2-v4", "exact error") + 0.2),
 ])
-track("blocked-app", t_next, t_s8, [("next-action", cue("08-demo2", "suggests the next step", "e") + 0.4)])
+track("blocked-app", t_next, t_s8, [("next-action", cue("08-demo2-v4", "suggests the next step", "e") + 0.4)])
 slide(8, t_s8, b)
 
 # Results: slide 9, the guided review mode under its sentence, slide 9 again
-a, b = B["09-results-v3"]
-t_study = cue("09-results-v3", "two participants") - 0.25
-t_back = cue("09-results-v3", "but one answer") - 0.2
+a, b = B["09-results-v4"]
+t_study = cue("09-results-v4", "two participants") - 0.25
+t_back = cue("09-results-v4", "but one answer") - 0.2
 slide(9, a, t_study)
 track("study", t_study, t_back, [
     ("start-page", None),
     ("checklist", t_study + 1.9),
-    ("case-1", cue("09-results-v3", "the automatic scorer") + 0.1),
+    ("case-1", cue("09-results-v4", "the automatic scorer") + 0.1),
     ("status-strip", None),
 ])
 slide(9, t_back, b)
@@ -415,7 +415,7 @@ meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af",
 m = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
 ln = (f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
       f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-out = W / "reproscout-final-v3.mp4"
+out = W / "reproscout-final-v4.mp4"
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(W / "frames.ffconcat"),
                 "-i", str(raw), "-filter_complex", f"[0:v]fps={FPS},format=yuv420p[v];[1:a]{ln},aresample=48000[a]",
                 "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
@@ -430,7 +430,7 @@ def ts(x):
     return f"{int(h):02d}:{int(mi):02d}:{int(s_):02d},{int(round((s_ % 1) * 1000)) % 1000:03d}"
 
 
-with open(W / "reproscout-final-v3.srt", "w") as f:
+with open(W / "reproscout-final-v4.srt", "w") as f:
     for i, c in enumerate(captions, 1):
         f.write(f"{i}\n{ts(c['start'])} --> {ts(c['end'])}\n" + "\n".join(c["lines"]) + "\n\n")
 

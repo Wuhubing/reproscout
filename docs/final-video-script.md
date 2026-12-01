@@ -1,7 +1,8 @@
-# Final presentation video: script fitted to the instructor template (final cut v3, 3:49)
+# Final presentation video: script fitted to the instructor template (final cut v4, 3:47)
 
 **Status: wording approved by the author; v3 applies the author-approved cuts (see "Cuts applied in
-v3"), and the final cut v3 changes approved by the author (see "Final cut v3 changes").
+v3"), and the final cut v3 and v4 changes approved by the author (see "Final cut v3 changes" and
+"Final cut v4 changes").
 Narration is produced with the author's enrolled cloned voice, and the demo uses genuine
 screen captures (production notes are in `private/final-video-v2/`, which is not committed).**
 
@@ -26,16 +27,17 @@ screen captures (production notes are in `private/final-video-v2/`, which is not
 | # | Template section | Template time | Words | Est. time at 135 wpm | Timecode |
 |---|---|---:|---:|---:|---|
 | 1 | Introduction | 0:10 | 24 | 0:11 | 0:00–0:11 |
-| 2 | Pitch | 0:30 | 71 | 0:32 | 0:11–0:42 |
-| 3 | Technology | 0:30 | 62 | 0:28 | 0:42–1:10 |
-| 4 | Code | 1:00 | 86 | 0:38 | 1:10–1:48 |
-| 5 | Demo | 1:00 | 123 | 0:55 | 1:48–2:43 |
-| 6 | Results and close | 0:30 | 143 | 1:04 | 2:43–3:47 |
-| | **Total** | **3:40** | **509** | **≈ 3:47** | |
+| 2 | Pitch | 0:30 | 52 | 0:23 | 0:11–0:34 |
+| 3 | Technology | 0:30 | 60 | 0:27 | 0:34–1:01 |
+| 4 | Code | 1:00 | 86 | 0:38 | 1:01–1:39 |
+| 5 | Demo | 1:00 | 144 | 1:04 | 1:39–2:43 |
+| 6 | Results and close | 0:30 | 167 | 1:14 | 2:43–3:57 |
+| | **Total** | **3:40** | **533** | **≈ 3:57** | |
 
-The final cut v3 video runs 3:49.5 (229.5 s). The cloned voice reads at about 120 wpm and the
+The final cut v4 video runs 3:46.9 (226.9 s). The cloned voice reads at about 120 wpm and the
 spelled-out numbers in Results are long when spoken, so long pauses were shortened and the whole
-narration plays 4% faster with its pitch unchanged (approved); see "Production (v3)" at the end.
+narration plays 8% faster with its pitch unchanged (atempo 1.08, approved for v4 after v3's 1.04;
+ASR found no new word errors at 1.08); see "Production (v3)" at the end.
 
 Word counts cover the narration only (the `>` lines, without source comments), split on
 whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pauses.
@@ -66,6 +68,23 @@ whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pause
 3. The yellow "Screen capture: …" placeholder banners on slides 7 and 8 are gone; the visuals
    were enlarged into the space.
 
+**Final cut v4 changes (approved by the author):**
+
+1. Technology: the first two sentences now say where things run: the author's code in the
+   offline sandbox, the model outside it, acting only through controlled tools. Slide 3 labels
+   the agent and model box "outside the sandbox" and the arrow "controlled tools".
+2. Demo: the 41-checks sentence now explains what the automated second-machine run covered;
+   the slide 8 footnote (Mac mini, not the documented Linux target) is unchanged.
+3. Results: the participants' reason ("They told us why: …") follows "both participants caught
+   both."
+4. Pitch: ends at "ReproScout makes those claims checkable." (the clause after it is dropped).
+
+Trims applied for length (from the approved list, in its order of preference, as few as needed):
+only the ending's "That's why participants caught problems the automatic scorer missed." was
+dropped (Results already gives the reason). The other listed trims (Technology "each model call
+is budgeted", Demo 1 "saved by the controller,", Introduction "It makes AI reproduction claims
+checkable.") were not needed once the narration played at 1.08.
+
 If the recorded audio still runs long, the next cut is Results: "The scorer alone would have
 passed both." (−7 words, ≈ 3 s). Do not cut the closing line: it carries the agreed limitation
 ("needs a prepared project; it doesn't yet start from just a paper").
@@ -91,7 +110,7 @@ passed both." (−7 words, ≈ 3 s). Do not cut the closing line: it carries the
 
 > More and more people ask AI agents to rerun a paper's code and check its results. But an agent usually hands back one line: "Reproduced. The answer is 0.83." <!-- illustrative; 0.83 is the rounded value (0.8259) the agent reported in study case-2, the modified-code run (private case key; docs/independent-review-study.md case table, case-2) -->
 > In our runs, agents quietly changed the author's code, cited the wrong statistic, and still got marked correct. <!-- docs/independent-review-study.md "Cases": case-2 "Author code modified before the answer was produced", case-4 "Scored correct, but the cited evidence does not show the requested statistic"; the scorer had also marked case-2 correct (see "Scorer status of the two trap cases" in that doc) -->
-> ReproScout makes those claims checkable: every answer links to the exact output behind it, and the report shows whether the author's code was changed. <!-- README.md "Demonstrated contribution and scope" (links from candidate answers to original execution output; input and source-integrity checks) -->
+> ReproScout makes those claims checkable. <!-- README.md "Demonstrated contribution and scope" (links from candidate answers to original execution output; input and source-integrity checks). Cut in v4: ": every answer links to the exact output behind it, and the report shows whether the author's code was changed." (still on slide 2 as the value proposition) -->
 
 **On screen** — Slide 2: three cards "Changed the author's code" / "Cited the wrong statistic" /
 "Marked correct anyway", then the one-line value proposition.
@@ -102,13 +121,14 @@ passed both." (−7 words, ≈ 3 s). Do not cut the closing line: it carries the
 
 **Narration**
 
-> Each project runs in an offline Docker sandbox, from an image pinned by its digest. <!-- README.md "What works": archived author images pinned by digest; no runtime network -->
-> The agent is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway. <!-- README.md (Inspect AI as infrastructure; gpt-5.4-mini-2026-03-17); docs/parley-provider.md -->
+> The author's code runs in an offline Docker sandbox. <!-- README.md "What works": archived author images pinned by digest; no runtime network -->
+> The model runs outside it, through MIT's Parley gateway, and can act only through a few controlled tools. <!-- README.md:36 "Inspect ReAct with project-owned shell, file, image/PDF, and evidence submission tools"; model calls go from the host through Inspect's OpenAI provider to MIT Parley (docs/parley-provider.md; gpt-5.4-mini-2026-03-17), not from inside the sandbox; src/reproscout/controlled.py execute_author() is the only execution path into the sandbox. Replaced in v4: "Each project runs in an offline Docker sandbox, from an image pinned by its digest. The agent is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway." (Inspect AI and GPT-5.4 mini stay on slide 3) -->
 > The controller hashes the author's files before and after every run, and every model call has a hard budget. <!-- src/reproscout/controlled.py:143-151 verify() before each execution; src/reproscout/validation.py:78-98 source_audit() at sandbox cleanup; README.md "Budget and pricing" (per-request cost reservation, token cap, at most 20 calls per sample) -->
 > People review results in a React web app, or open a portable report offline. <!-- frontend/src/main.tsx (React); README.md "What works" (portable HTML reports). Cut in v3: "And GitHub Actions tests every change." (.github/workflows/checks.yml: on push and pull_request, pytest, ruff, frontend check; still shown on slide 3) -->
 
 **On screen** — Slide 3: architecture diagram drawn with shapes: Prepared project → Offline Docker
-sandbox ↔ Inspect agent → Controller evidence snapshots + hash audit → Scorer / review → Web app +
+sandbox ("author code runs here") ↔ "controlled tools" ↔ Agent + model ("outside the sandbox ·
+Inspect AI, GPT-5.4 mini via MIT Parley") → Controller evidence snapshots + hash audit → Scorer / review → Web app +
 offline report; footer chips "GPT-5.4 mini via MIT Parley · per-call budget · CI on every change".
 
 ---
@@ -150,7 +170,7 @@ elisions differ, and each caption gives the file and line range.
 >
 > Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout keeps the partial output, points to the exact error line, and suggests the next step: supply the data and rerun the original code. <!-- BLOCKED/blocker.json: kind offline_dependency, evidence step-003.stderr.txt line_start 43, next_action "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt."; synthetic acceptance fixture (docs/intended-host-acceptance.md "The two examples") -->
 >
-> On a fresh install inside MIT's network, this whole path passed all 41 end-to-end checks, including the blocked run. <!-- reports/intended-host-acceptance-v11.json: status passed, 41 gates all true; docs/intended-host-acceptance.md Mac mini table. Non-target host (macOS arm64, emulated amd64 containers), one attempt, fresh clone with warm uv cache -->
+> To show it works beyond my laptop, I installed it from scratch on a second machine and ran the whole workflow automatically: install, both runs, evidence links, export, and a server restart. All 41 checks passed, including this blocked run. <!-- reports/intended-host-acceptance-v11.json: status passed, 41 gates all true (install_succeeded, doctor, tests_passed, completed_* and blocked_* runs, *_report_links_resolve and *_citations_open, *_export_*, restart_persistence); docs/intended-host-acceptance.md Mac mini table. Second machine = a Mac mini inside the MIT network, fresh clone with warm uv cache, emulated amd64 containers, one attempt; not the documented Linux target (slide 8 footnote). Replaced in v4: "On a fresh install inside MIT's network, this whole path passed all 41 end-to-end checks, including the blocked run." -->
 <!-- Cut in v3: "Last, the guided review mode: the same checklist on every case, and the automatic score hidden." (docs/independent-review-study.md "Guidance comes from the product" and "Scorer correctness hidden"; src/reproscout/study.py). The guided-mode capture plays under the Results sentence that introduces the mode. -->
 
 **On screen**
@@ -170,7 +190,7 @@ cut to the narration by the ASR word timings:
    clicked → `step-003.stderr.txt.html#L43` on "the exact error line" (in the web app the evidence
    panel is taller than the window, so line 43 cannot be scrolled into view there); back in the
    app, the callout's next action outlined on "suggests the next step".
-3. During the 41-checks sentence: Slide 8 (41/41 card, footnote "one attempt on a Mac mini, not
+3. During the second-machine sentences: Slide 8 (41/41 card, footnote "one attempt on a Mac mini, not
    the documented Linux target").
 4. Guided review mode (≈ 7 s, under the Results sentences "Two participants then tried the guided
    review mode. The automatic scorer had marked two of the cases correct."): the study start page
@@ -179,7 +199,7 @@ cut to the narration by the ASR word timings:
 
 ---
 
-## 6. Results and close (2:43–3:49) — template "30 seconds – Risk"
+## 6. Results and close (2:43–3:47) — template "30 seconds – Risk"
 
 **Narration**
 
@@ -188,8 +208,10 @@ cut to the narration by the ASR word timings:
 >
 > Then two participants tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. <!-- docs/independent-review-study.md "Web-guided results" (case-2 and case-4: Y for both W1 and W2) and "Scorer status of the two trap cases"; reports/independent-review-study.json rounds.web-guided per_case and repeat_participants. W1 is a repeat of pilot participant P1; W2 is the only first-exposure reviewer (see Q&A) -->
 >
+> They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of trusting a result from code that might have been changed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase, not verbatim; narrated as a summary, never shown in quotation marks). Added back in v4 -->
+>
 > So here's what ReproScout delivers. Every answer opens the exact output behind it. Every change to the author's code is flagged. And every failure keeps its evidence. <!-- README.md "Demonstrated contribution and scope" (answer-to-output links; source-integrity audit, src/reproscout/validation.py:78-98); blocked runs keep partial output and blocker.json (section 5 demo) -->
-> That's why participants caught problems the automatic scorer missed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase: open the exact output, follow the trace, see whether the agent changed anything); summarized, never quoted -->
+<!-- Trimmed in v4 for length: "That's why participants caught problems the automatic scorer missed." (Results now gives the participants' reason) -->
 > Today it needs a prepared project, and it's open source: browse real reports on our website, or run it yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects: author code, data, questions and a pinned environment), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6) -->
 
 **On screen**
@@ -338,7 +360,14 @@ All media live under the gitignored `private/final-video-v2/`; the tools are in 
    assembled narration plays at 1.04× with pitch preserved (ffmpeg `atempo`), and every section
    was re-checked with ASR at that speed (`scripts/video/asr_check.py`, 10 requests): 2 single-word
    ASR differences remain, "path"→"pass" in Demo 2 (also present at 1.00× in the v2 audio) and
-   "ReproScout"→"ReproScore" in the ending (present in all three takes). Disclose the cloned voice in the video
+   "ReproScout"→"ReproScore" in the ending (present in all three takes).
+   Final cut v4: Pitch, Technology, Demo 2 and Results regenerated (sections `02-pitch-v4`,
+   `03-tech-v4`, `08-demo2-v4`, `09-results-v4`; 7 TTS requests). All three Demo 2 takes had
+   "ReproScout keeps" misheard, so its final audio splices the unchanged first part of the v2
+   take (0 errors, up to "rerun the original code.") with the new last sentences, cut inside the
+   sentence pause; the ending is the v3 take with the trimmed sentence cut out at its pauses
+   (no new TTS). Narration plays at 1.08×. ASR at 1.08×: 0 word errors in every section
+   except the ending's "ReproScout"→"ReposCore", the same error as at 1.04×. Disclose the cloned voice in the video
    description.
 3. **Assembly** (`scripts/video/assemble.py`): slides and captures on a dark stage with the
    subtitles in a band below (never over slide text or UI), cues timed from ASR word timestamps,

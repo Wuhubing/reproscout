@@ -1,0 +1,239 @@
+1
+00:00:00,650 --> 00:00:03,739
+Hi, I'm Weibing Wang, and this is ReproScout.
+
+2
+00:00:03,779 --> 00:00:10,696
+It makes an AI agent's claim that it reproduced
+a paper's result something you can check.
+
+3
+00:00:10,889 --> 00:00:15,821
+More and more people ask AI agents to
+rerun a paper's code and check its results.
+
+4
+00:00:15,861 --> 00:00:18,978
+But an agent usually hands back one line:
+
+5
+00:00:19,018 --> 00:00:22,136
+"Reproduced. The answer is 0.83."
+
+6
+00:00:22,176 --> 00:00:26,052
+In our runs, agents quietly changed the author's code,
+
+7
+00:00:26,092 --> 00:00:30,200
+cited the wrong statistic, and still got marked correct.
+
+8
+00:00:30,240 --> 00:00:33,176
+ReproScout makes those claims checkable.
+
+9
+00:00:33,382 --> 00:00:36,463
+The author's code runs in an offline Docker sandbox.
+
+10
+00:00:36,503 --> 00:00:40,259
+The model runs outside it, through MIT's Parley gateway,
+
+11
+00:00:40,299 --> 00:00:43,204
+and can act only through a few controlled tools.
+
+12
+00:00:43,244 --> 00:00:47,120
+The controller hashes the author's
+files before and after every run,
+
+13
+00:00:47,160 --> 00:00:49,444
+and every model call has a hard budget.
+
+14
+00:00:49,484 --> 00:00:54,151
+People review results in a React web
+app, or open a portable report offline.
+
+15
+00:00:54,414 --> 00:00:57,143
+Three pieces of code do most of the work.
+
+16
+00:00:57,183 --> 00:01:00,541
+First, the agent can't run code it wrote itself.
+
+17
+00:01:00,581 --> 00:01:03,430
+If the file it names isn't in the inventory,
+
+18
+00:01:03,470 --> 00:01:07,590
+or its hash no longer matches, execution is refused.
+
+19
+00:01:07,908 --> 00:01:14,387
+Second, every answer must cite output
+from a successful run of the author's script.
+
+20
+00:01:14,427 --> 00:01:17,436
+Otherwise, the submission is refused.
+
+21
+00:01:17,720 --> 00:01:19,485
+Third, the source audit.
+
+22
+00:01:19,525 --> 00:01:26,078
+When the sandbox shuts down, it re-hashes
+every input file and records which ones changed,
+
+23
+00:01:26,118 --> 00:01:30,146
+so any change to the author's code shows up in the report.
+
+24
+00:01:30,296 --> 00:01:34,932
+Here's a real run on a scikit-learn regression example.
+
+25
+00:01:34,972 --> 00:01:37,228
+Asked for the test mean squared error,
+
+26
+00:01:37,268 --> 00:01:43,070
+the agent answers 2548.07 and cites line 3 of the output.
+
+27
+00:01:43,110 --> 00:01:49,098
+One click opens that exact line, saved by
+the controller, so the agent can't edit it.
+
+28
+00:01:49,138 --> 00:01:53,561
+The source audit shows all four input files unchanged,
+
+29
+00:01:53,601 --> 00:01:57,944
+and the whole report exports as a folder that opens offline.
+
+30
+00:01:58,972 --> 00:02:04,250
+Now a run that gets stuck: the script
+needs a data file that isn't in the release.
+
+31
+00:02:04,648 --> 00:02:09,136
+ReproScout keeps the partial
+output, points to the exact error line,
+
+32
+00:02:09,176 --> 00:02:14,090
+and suggests the next step: supply
+the data and rerun the original code.
+
+33
+00:02:14,130 --> 00:02:16,793
+To show it works beyond my laptop,
+
+34
+00:02:16,833 --> 00:02:22,284
+I installed it from scratch on a second machine
+and ran the whole workflow automatically:
+
+35
+00:02:22,324 --> 00:02:27,043
+install, both runs, evidence links, export, and a server restart.
+
+36
+00:02:27,083 --> 00:02:30,760
+All 41 checks passed, including this blocked run.
+
+37
+00:02:30,920 --> 00:02:38,361
+Across 368 runs on twenty published research
+projects from the CORE-Bench benchmark,
+
+38
+00:02:38,401 --> 00:02:40,417
+every run kept its evidence:
+
+39
+00:02:40,457 --> 00:02:44,445
+4,448 files, each hash-checked.
+
+40
+00:02:44,485 --> 00:02:50,111
+In the strictest runs, ReproScout
+refused four answers it couldn't trace.
+
+41
+00:02:50,151 --> 00:02:53,407
+Then two participants tried the guided review mode.
+
+42
+00:02:53,447 --> 00:02:57,315
+The automatic scorer had marked two of the cases correct.
+
+43
+00:02:57,355 --> 00:03:01,232
+But one answer came from code the AI had quietly changed,
+
+44
+00:03:01,272 --> 00:03:04,972
+and the other cited a regression coefficient as a median.
+
+45
+00:03:05,012 --> 00:03:07,824
+The scorer alone would have passed both.
+
+46
+00:03:07,864 --> 00:03:11,343
+With ReproScout, both participants caught both.
+
+47
+00:03:11,383 --> 00:03:16,204
+They told us why: they could open
+the exact output, follow the trace,
+
+48
+00:03:16,244 --> 00:03:20,380
+and see whether the agent had changed anything,
+
+49
+00:03:20,420 --> 00:03:26,040
+instead of trusting a result from
+code that might have been changed.
+
+50
+00:03:26,240 --> 00:03:28,755
+So here's what ReproScout delivers.
+
+51
+00:03:28,795 --> 00:03:31,913
+Every answer opens the exact output behind it.
+
+52
+00:03:31,953 --> 00:03:34,422
+Every change to the author's code is flagged.
+
+53
+00:03:34,462 --> 00:03:36,857
+And every failure keeps its evidence.
+
+54
+00:03:36,897 --> 00:03:40,968
+Today it needs a prepared project, and it's open source:
+
+55
+00:03:41,008 --> 00:03:44,737
+browse real reports on our website, or run it yourself.
+
+56
+00:03:44,777 --> 00:03:46,064
+Thanks for watching.
+

@@ -206,41 +206,17 @@ def code_block(slide, x, y, w, lines, highlight, caption, size=15, ls=16.5):
 
 # ---------------------------------------------------------------- narration
 N = {}
-N["intro"] = ("Hi, I'm Weibing Wang, and this is ReproScout. It makes an AI agent's claim that it "
-              "reproduced a paper's result something you can check.")
-N["pitch"] = ("More and more people ask AI agents to rerun a paper's code and check its results. But an "
-              "agent usually hands back one line: \"Reproduced. The answer is 0.83.\" In our runs, agents "
-              "quietly changed the author's code, cited the wrong statistic, and still got marked correct. "
-              "ReproScout makes those claims checkable: every answer links to the exact output behind it, "
-              "and the report shows whether the author's code was changed.")
-N["tech"] = ("Each project runs in an offline Docker sandbox, from an image pinned by its digest. The agent "
-             "is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway. The controller hashes "
-             "the author's files before and after every run, and every model call has a hard budget. People "
-             "review results in a React web app, or open a portable report offline.")
-N["code1"] = ("Three pieces of code do most of the work. First, the agent can't run code it wrote itself. If the "
-              "file it names isn't in the inventory, or its hash no longer matches, execution is refused.")
-N["code2"] = ("Second, every answer must cite output from a successful run of the author's script. "
-              "Otherwise, the submission is refused.")
-N["code3"] = ("Third, the source audit. When the sandbox shuts down, it re-hashes every input file and records "
-              "which ones changed, so any change to the author's code shows up in the report.")
-N["demo1"] = ("Here's a real run on a scikit-learn regression example. Asked for the test mean squared error, "
-              "the agent answers 2548.07 and cites line 3 of the output. One click opens that exact line, saved "
-              "by the controller, so the agent can't edit it. The source audit shows all four input files "
-              "unchanged, and the whole report exports as a folder that opens offline.")
-N["demo2"] = ("Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout "
-              "keeps the partial output, points to the exact error line, and suggests the next step: supply "
-              "the data and rerun the original code. On a fresh install inside MIT's network, this whole path "
-              "passed all 41 end-to-end checks, including the blocked run.")
-N["results"] = ("Across 368 runs on twenty published research projects from the CORE-Bench benchmark, every "
-                "run kept its evidence: 4,448 files, each hash-checked. In the strictest runs, ReproScout refused "
-                "four answers it couldn't trace. Then two participants tried the guided review mode. The automatic "
-                "scorer had marked two of the cases correct. But one answer came from code the AI had quietly "
-                "changed, and the other cited a regression coefficient as a median. The scorer alone would have "
-                "passed both. With ReproScout, both participants caught both.")
-N["close"] = ("So here's what ReproScout delivers. Every answer opens the exact output behind it. Every change to "
-              "the author's code is flagged. And every failure keeps its evidence. That's why participants caught "
-              "problems the automatic scorer missed. Today it needs a prepared project, and it's open source: "
-              "browse real reports on our website, or run it yourself. Thanks for watching.")
+# Narration = the 'text' of deliverables/final-video/narration-tts.json (same words as docs/final-video-script.md).
+N["intro"] = "Hi, I'm Weibing Wang, and this is ReproScout. It makes an AI agent's claim that it reproduced a paper's result something you can check."
+N["pitch"] = "More and more people ask AI agents to rerun a paper's code and check its results. But an agent usually hands back one line: \"Reproduced. The answer is 0.83.\" In our runs, agents quietly changed the author's code, cited the wrong statistic, and still got marked correct. ReproScout makes those claims checkable."
+N["tech"] = "The author's code runs in an offline Docker sandbox. The model runs outside it, through MIT's Parley gateway, and can act only through a few controlled tools. The controller hashes the author's files before and after every run, and every model call has a hard budget. People review results in a React web app, or open a portable report offline."
+N["code1"] = "Three pieces of code do most of the work. First, the agent can't run code it wrote itself. If the file it names isn't in the inventory, or its hash no longer matches, execution is refused."
+N["code2"] = "Second, every answer must cite output from a successful run of the author's script. Otherwise, the submission is refused."
+N["code3"] = "Third, the source audit. When the sandbox shuts down, it re-hashes every input file and records which ones changed, so any change to the author's code shows up in the report."
+N["demo1"] = "Here's a real run on a scikit-learn regression example. Asked for the test mean squared error, the agent answers 2548.07 and cites line 3 of the output. One click opens that exact line, saved by the controller, so the agent can't edit it. The source audit shows all four input files unchanged, and the whole report exports as a folder that opens offline."
+N["demo2"] = "Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout keeps the partial output, points to the exact error line, and suggests the next step: supply the data and rerun the original code. To show it works beyond my laptop, I installed it from scratch on a second machine and ran the whole workflow automatically: install, both runs, evidence links, export, and a server restart. All 41 checks passed, including this blocked run."
+N["results"] = "Across 368 runs on twenty published research projects from the CORE-Bench benchmark, every run kept its evidence: 4,448 files, each hash-checked. In the strictest runs, ReproScout refused four answers it couldn't trace. Then two participants tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of trusting a result from code that might have been changed."
+N["close"] = "So here's what ReproScout delivers. Every answer opens the exact output behind it. Every change to the author's code is flagged. And every failure keeps its evidence. Today it needs a prepared project, and it's open source: browse real reports on our website, or run it yourself. Thanks for watching."
 
 drop_template_slides()
 
@@ -338,14 +314,14 @@ def node(x, y, w, h, head, sub, col=CARD, line=None):
 
 r1, r2, nh = 1.35, 3.2, 1.2
 node(0.4, r1, 2.4, nh, "Prepared project", "author code, data, questions, pinned image")
-node(3.35, r1, 2.75, nh, "Offline Docker sandbox", "no network · pinned image", line=TEAL)
-node(6.85, r1, 2.75, nh, "Inspect AI agent", "GPT-5.4 mini via MIT Parley · per-call budget")
+node(3.35, r1, 2.75, nh, "Offline Docker sandbox", "author code runs here, offline, from a pinned image", line=TEAL)
+node(6.85, r1, 2.75, nh, "Agent + model", "outside the sandbox · Inspect AI, GPT-5.4 mini via MIT Parley")
 node(0.4, r2, 3.0, nh, "Controller", "evidence snapshots + SHA-256 audit of author files", line=TEAL)
 node(3.85, r2, 2.4, nh, "Scorer / review", "automatic score + attributed review")
 node(6.7, r2, 2.9, nh, "React web app", "+ portable offline report")
 arrow(s, 2.8, r1 + nh / 2, 3.35, r1 + nh / 2)
 arrow(s, 6.1, r1 + nh / 2, 6.85, r1 + nh / 2, both=True)
-text(s, 6.1, r1 + nh / 2 - 0.42, 0.75, 0.3, "tools", size=12, color=MUTED, align=PP_ALIGN.CENTER)
+text(s, 6.0, r1 + nh / 2 - 0.62, 0.95, 0.55, ["controlled", "tools"], size=11, color=MUTED, align=PP_ALIGN.CENTER)
 arrow(s, 4.72, r1 + nh, 1.9, r2)
 text(s, 4.85, 2.62, 2.2, 0.3, "outputs, hashes", size=12, color=MUTED)
 arrow(s, 3.4, r2 + nh / 2, 3.85, r2 + nh / 2)
