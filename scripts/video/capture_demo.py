@@ -80,8 +80,10 @@ class Clip:
     async def start(self):
         self.cdp = await self.page.context.new_cdp_session(self.page)
         self.cdp.on("Page.screencastFrame", self._frame)
-        await self.cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92,
-                                                     "maxWidth": 1920, "maxHeight": 1080})
+        await self.cdp.send(
+            "Page.startScreencast",
+            {"format": "jpeg", "quality": 92, "maxWidth": 1920, "maxHeight": 1080},
+        )
         self.t0 = time.time()
         await self.page.mouse.move(*self.mouse)
         await asyncio.sleep(0.6)
@@ -94,8 +96,10 @@ class Clip:
             pass
         self.cdp = await self.page.context.new_cdp_session(self.page)
         self.cdp.on("Page.screencastFrame", self._frame)
-        await self.cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92,
-                                                     "maxWidth": 1920, "maxHeight": 1080})
+        await self.cdp.send(
+            "Page.startScreencast",
+            {"format": "jpeg", "quality": 92, "maxWidth": 1920, "maxHeight": 1080},
+        )
 
     def _frame(self, params):
         ts = params["metadata"]["timestamp"]
@@ -103,7 +107,9 @@ class Clip:
         path = self.dir / "frames" / f"{i:05d}.jpg"
         path.write_bytes(base64.b64decode(params["data"]))
         self.frames.append({"file": path.name, "t": ts - self.t0 if self.t0 else 0.0})
-        asyncio.ensure_future(self.cdp.send("Page.screencastFrameAck", {"sessionId": params["sessionId"]}))
+        asyncio.ensure_future(
+            self.cdp.send("Page.screencastFrameAck", {"sessionId": params["sessionId"]})
+        )
 
     def now(self):
         return time.time() - self.t0
@@ -146,9 +152,14 @@ class Clip:
         await self.cdp.send("Page.stopScreencast")
         await asyncio.sleep(0.3)
         (self.dir / "frames.json").write_text(json.dumps(self.frames, indent=1))
-        (self.dir / "beats.json").write_text(json.dumps({"url": self.page.url, "beats": self.beats,
-                                                         "end": round(self.now(), 3)}, indent=2))
-        print(self.dir.name, len(self.frames), "frames", [b["name"] for b in self.beats], flush=True)
+        (self.dir / "beats.json").write_text(
+            json.dumps(
+                {"url": self.page.url, "beats": self.beats, "end": round(self.now(), 3)}, indent=2
+            )
+        )
+        print(
+            self.dir.name, len(self.frames), "frames", [b["name"] for b in self.beats], flush=True
+        )
 
 
 async def new_page(browser):
@@ -169,7 +180,9 @@ async def clip_completed_app(browser, out, app):
     q2 = page.get_by_text("What test mean squared error does the original example print?").first
     await c.beat("q2", c.move_to(q2, click=True), settle=1.0)
     line3 = page.get_by_text("Mean squared error: 2548.07").first
-    await c.beat("line3", _seq(c.move_to(line3), c.highlight(line3.locator("xpath=.."), pad=4)), settle=0.8)
+    await c.beat(
+        "line3", _seq(c.move_to(line3), c.highlight(line3.locator("xpath=.."), pad=4)), settle=0.8
+    )
     await c.clear()
     tab = page.get_by_role("tab", name="Source integrity")
     await c.beat("source-tab", c.move_to(tab, click=True), settle=0.8)
@@ -193,7 +206,9 @@ async def clip_completed_offline(browser, out, report):
     c.beats.append({"name": "report-top", "start": 0.0, "settled": round(c.now(), 3)})
     await asyncio.sleep(1.0)
     link = page.locator('a[href="artifacts/step-003.stdout.txt.html#L3"]').first
-    y = await page.evaluate("(e) => e.getBoundingClientRect().top + window.scrollY - 260", await link.element_handle())
+    y = await page.evaluate(
+        "(e) => e.getBoundingClientRect().top + window.scrollY - 260", await link.element_handle()
+    )
     await c.beat("scroll-q2", c.smooth_scroll(y), settle=0.4)
     row = link.locator("xpath=ancestor::tr")
     await c.beat("q2-row", c.highlight(row, pad=2), settle=0.6)
@@ -225,10 +240,17 @@ async def clip_blocked_app(browser, out, app):
     c.beats.append({"name": "open", "start": 0.0, "settled": round(c.now(), 3)})
     await asyncio.sleep(1.0)
     callout = page.locator("#study-blocker")
-    await c.beat("blocker", _seq(c.move_to(callout.locator("b").first), c.highlight(callout, pad=4)), settle=0.6)
+    await c.beat(
+        "blocker",
+        _seq(c.move_to(callout.locator("b").first), c.highlight(callout, pad=4)),
+        settle=0.6,
+    )
     await c.clear()
     inspector = page.get_by_text("Evidence inspector").first
-    y = await page.evaluate("(e) => e.getBoundingClientRect().top + window.scrollY - 80", await inspector.element_handle())
+    y = await page.evaluate(
+        "(e) => e.getBoundingClientRect().top + window.scrollY - 80",
+        await inspector.element_handle(),
+    )
     await c.beat("scroll-inspector", c.smooth_scroll(y), settle=0.3)
     select = page.locator(".evidence-controls select").first
     await c.move_to(select, click=False)
@@ -238,7 +260,9 @@ async def clip_blocked_app(browser, out, app):
     start = c.now()
     await select.select_option(label="step-003.stdout.txt")
     await asyncio.sleep(1.0)
-    c.beats.append({"name": "partial-stdout", "start": round(start, 3), "settled": round(c.now(), 3)})
+    c.beats.append(
+        {"name": "partial-stdout", "start": round(start, 3), "settled": round(c.now(), 3)}
+    )
     code = page.get_by_text("not found; downloading").first
     await c.highlight(code.locator("xpath=.."), pad=3)
     await asyncio.sleep(1.2)
@@ -249,23 +273,35 @@ async def clip_blocked_app(browser, out, app):
     await c.move_to(q2, click=True)
     await asyncio.sleep(0.6)
     # stderr line 43, the line the blocker cites (line 22 is an earlier socket error)
-    err = page.locator("xpath=//*[not(*) and starts-with(normalize-space(.), 'urllib.error.URLError')]").filter(
-        has_not_text="During").locator("visible=true").last
+    err = (
+        page.locator(
+            "xpath=//*[not(*) and starts-with(normalize-space(.), 'urllib.error.URLError')]"
+        )
+        .filter(has_not_text="During")
+        .locator("visible=true")
+        .last
+    )
     scroller = await page.evaluate_handle(
         """(el) => { let p = el.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 &&
              /(auto|scroll)/.test(getComputedStyle(p).overflowY))) p = p.parentElement; return p; }""",
-        await err.element_handle())
+        await err.element_handle(),
+    )
     has_scroller = await page.evaluate("(p) => !!p", scroller)
     if has_scroller:
         target = await page.evaluate(
             "([p, el]) => el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 90",
-            [scroller, await err.element_handle()])
-        await page.evaluate("([p, y]) => p.scrollTo({top: y, behavior: 'smooth'})", [scroller, target])
+            [scroller, await err.element_handle()],
+        )
+        await page.evaluate(
+            "([p, y]) => p.scrollTo({top: y, behavior: 'smooth'})", [scroller, target]
+        )
     else:
         await err.scroll_into_view_if_needed()
     await asyncio.sleep(1.2)
     # then scroll the page so the cited line sits in the lower half of the window
-    y = await page.evaluate("(e) => e.getBoundingClientRect().top + window.scrollY - 470", await err.element_handle())
+    y = await page.evaluate(
+        "(e) => e.getBoundingClientRect().top + window.scrollY - 470", await err.element_handle()
+    )
     await c.smooth_scroll(y, wait=1.0)
     await c.move_to(err)
     await c.highlight(err.locator("xpath=.."), pad=3)
@@ -309,7 +345,9 @@ async def clip_blocked_offline(browser, out, report):
     await c.restart()
     await page.mouse.move(900, 600)
     await asyncio.sleep(0.9)
-    c.beats.append({"name": "stderr-line43", "start": round(start, 3), "settled": round(c.now(), 3)})
+    c.beats.append(
+        {"name": "stderr-line43", "start": round(start, 3), "settled": round(c.now(), 3)}
+    )
     await asyncio.sleep(1.5)
     await c.finish()
     await page.context.close()
@@ -324,7 +362,10 @@ async def clip_study(browser, out, study):
     c.beats.append({"name": "start-page", "start": 0.0, "settled": round(c.now(), 3)})
     await asyncio.sleep(0.8)
     checklist = page.get_by_text("Review checklist (the same for every case)").first
-    y = await page.evaluate("(e) => e.getBoundingClientRect().top + window.scrollY - 120", await checklist.element_handle())
+    y = await page.evaluate(
+        "(e) => e.getBoundingClientRect().top + window.scrollY - 120",
+        await checklist.element_handle(),
+    )
     await c.beat("checklist", c.smooth_scroll(y), settle=0.5)
     inp = page.locator("input").first
     await inp.scroll_into_view_if_needed()
@@ -341,7 +382,11 @@ async def clip_study(browser, out, study):
     await c.beat("status-strip", c.highlight(strip.locator("xpath=../.."), pad=6), settle=0.5)
     await c.clear()
     cl = page.get_by_text("The same steps for every case").first
-    await c.beat("case-checklist", _seq(c.move_to(cl), c.highlight(cl.locator("xpath=../.."), pad=4)), settle=0.6)
+    await c.beat(
+        "case-checklist",
+        _seq(c.move_to(cl), c.highlight(cl.locator("xpath=../.."), pad=4)),
+        settle=0.6,
+    )
     await c.finish()
     await page.context.close()
 
