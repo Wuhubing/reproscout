@@ -15,7 +15,9 @@ Rounds are reported separately (CSV column ``study_round``; blank means ``pilot-
 ``--sessions``) supply found_evidence (did the participant open the cited output at the cited
 lines; for a case with no citation, a key-evidence artifact named in the key), the time to
 it, and the submitted answers; the facilitator's CSV supplies prior exposure, the judgement,
-stuck points, and hints. ``author-self`` (and ``author-self-2`` …) rehearsal rows are reported apart from independent
+stuck points, and hints. ``--label p1=W1`` renames a logged participant id in every output
+(for example to avoid a clash with a pilot id). Hand-written text in an existing ``--doc``
+outside the generated markers is kept when the page is regenerated. ``author-self`` (and ``author-self-2`` …) rehearsal rows are reported apart from independent
 participants and never enter their totals.
 """
 
@@ -103,6 +105,13 @@ SCOPE_WEB = (
     "review checklist and hides the reference scorer."
 )
 ASSISTANCE = ("aided", "unaided", "unknown")
+# The stuck_point column holds the facilitator's notes (including scorer notes); a
+# participant's own words appear there only inside quotation marks.
+STUCK_HEADING = (
+    "Stuck points and scorer notes (facilitator's notes; participants' words only in quotes)"
+)
+GENERATED_BEGIN = "<!-- BEGIN GENERATED: scripts/summarize_review_study.py -->"
+GENERATED_END = "<!-- END GENERATED -->"
 
 
 def assistance_sentence(rows: list[dict]) -> str:
@@ -530,8 +539,35 @@ def markdown_rounds(summary: dict) -> str:
         lines += [f"## Round: {name}", ""] + group_markdown(group)
     for name, group in summary["author_self"]["rounds"].items():
         lines += [f"## Author rehearsal (not independent): {name}", ""] + group_markdown(group)
-    lines += ["## What changed in response", "", "_To be written after the sessions._", ""]
     return "\n".join(lines)
+
+
+def relabel(rows: list[dict], labels: dict[str, str]) -> list[dict]:
+    """Rename participant ids (e.g. web log id p1 -> W1) before anything is summarized."""
+    for row in rows:
+        row["participant"] = labels.get(row["participant"], row["participant"])
+    return rows
+
+
+def parse_labels(items: list[str]) -> dict[str, str]:
+    labels = {}
+    for item in items:
+        old, sep, new = item.partition("=")
+        if not sep or not old.strip() or not new.strip():
+            raise SystemExit(f"--label must look like OLD=NEW, got {item!r}")
+        labels[old.strip()] = new.strip()
+    return labels
+
+
+def merge_doc(existing: str | None, generated: str) -> str:
+    """Generated block between markers; hand-written text outside the markers is kept."""
+    head, tail = "", "\n"
+    if existing and GENERATED_BEGIN in existing and GENERATED_END in existing:
+        head, _, rest = existing.partition(GENERATED_BEGIN)
+        tail = rest.partition(GENERATED_END)[2] or "\n"
+    if head.strip() and generated.startswith("# "):
+        generated = generated.partition("\n")[2].lstrip("\n")  # the hand-written head has the title
+    return f"{head}{GENERATED_BEGIN}\n\n{generated.rstrip()}\n\n{GENERATED_END}{tail}"
 
 
 def placeholder() -> dict:
@@ -613,7 +649,7 @@ def markdown(summary: dict) -> str:
             f"| {cell(p['participant'])} | {cell('; '.join(p['prior_exposure']))} | {p['rows']} | "
             f"{p['found_evidence']} | {judgement_text(p)} | {p['hints_given']} |"
         )
-    lines += ["", "## Stuck points (participants' words)", ""]
+    lines += ["", f"## {STUCK_HEADING}", ""]
     lines += [
         f"- {cell(s['participant'])}, {s['case']}: {cell(s['stuck_point'])}"
         for s in summary["stuck_points"]
@@ -633,10 +669,14 @@ def main() -> None:
     parser.add_argument("--json", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--doc", type=Path, default=DEFAULT_DOC)
     parser.add_argument("--sessions", type=Path, default=DEFAULT_SESSIONS)
+    parser.add_argument(
+        "--label", action="append", default=[], metavar="OLD=NEW", help="rename a participant id"
+    )
     args = parser.parse_args()
+    labels = parse_labels(args.label)
     logs = args.logs or default_logs()
     key = json.loads(args.key.read_text()) if args.key.is_file() else {"cases": []}
-    rows = read_rows(logs, read_sessions(args.sessions, key))
+    rows = relabel(read_rows(logs, read_sessions(args.sessions, key)), labels)
     if not rows:
         summary = placeholder()
         doc = markdown(summary)
@@ -644,9 +684,14 @@ def main() -> None:
         raise SystemExit(f"case key not found: {args.key}")
     else:
         summary = summarize_rounds(rows, key)
+        if labels:
+            summary["participant_labels"] = labels
         doc = markdown_rounds(summary)
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(json.dumps(summary, indent=2) + "\n")
+    if summary["status"] != "sessions_not_yet_run":
+        existing = args.doc.read_text() if args.doc.is_file() else None
+        doc = merge_doc(existing, doc)
     args.doc.write_text(doc)
     print(f"{summary['status']}: {summary['participants']} participant(s)")
 

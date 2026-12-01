@@ -1,6 +1,6 @@
 # Final presentation video: script and storyboard (draft)
 
-**Status: draft for the author's review. No audio has been generated.**
+**Status: draft for the author's review; Scene 6 filled from the finished review study. No audio has been generated.**
 Target length 4:30–5:00. Narration is first person, about 140 words per minute.
 Due before class on 2026-12-03; the instructors play the video and then ask questions.
 
@@ -32,17 +32,16 @@ acceptance scene all describe the same recorded attempt. Open them offline: unzi
 |---|---|---|---|---|
 | 1 | The problem | 0:00–0:20 | 47 | 20 |
 | 2 | What ReproScout does | 0:20–0:45 | 58 | 25 |
-| 3 | Walkthrough: a completed run | 0:45–1:51 | 155 | 66 |
-| 4 | A blocked run with partial evidence | 1:51–2:39 | 111 | 48 |
-| 5 | End-to-end acceptance | 2:39–3:38 | 137 | 59 |
-| 6 | Independent reviewer study (A / B) | 3:38–4:15 (A) | ≈ 86 / 67 | ≈ 37 / 29 |
-| 7 | Scope and limits | 4:15–4:36 | 48 | 21 |
-| 8 | Close | 4:36–4:54 | 42 (A) / 43 (B) | 18 |
-| | **Total** | **≈ 4:54 (A) / 4:46 (B)** | **≈ 684 / 666** | **≈ 294 / 285** |
+| 3 | Walkthrough: a completed run | 0:45–1:45 | 142 | 61 |
+| 4 | A blocked run with partial evidence | 1:45–2:33 | 111 | 48 |
+| 5 | End-to-end acceptance | 2:33–3:32 | 137 | 59 |
+| 6 | Independent reviewer study | 3:32–4:12 | 95 | 41 |
+| 7 | Scope and limits | 4:12–4:33 | 48 | 21 |
+| 8 | Close | 4:33–4:51 | 42 | 18 |
+| | **Total** | **≈ 4:51 (≈ 4:54 with the 3 s citation hold)** | **680** | **≈ 291** |
 
-Word counts exclude the source comments; A counts the shorter «no help from me» option and its
-real length depends on the filled-in results. With Alternative B, Scenes 7–8 start about 8 seconds
-earlier. Re-time against the recorded narration, including the 3-second hold on the citation.
+Word counts exclude the source comments. Re-time against the recorded narration, including the
+3-second hold on the citation in Scene 3.
 
 The estimates use 140 words per minute and do not include pauses. If the recorded audio
 runs over 5:00, cut first from Scene 3's last paragraph, then from Scene 5's first paragraph.
@@ -82,7 +81,7 @@ network); `docs/video-demo-production.md` "Product story".*
 
 ---
 
-## Scene 3 — Walkthrough: a completed run (0:45–1:51)
+## Scene 3 — Walkthrough: a completed run (0:45–1:45)
 
 **Narration**
 
@@ -92,7 +91,7 @@ network); `docs/video-demo-production.md` "Product story".*
 >
 > Next, source integrity. The audit checked all four inventoried input files against their hashes, and none changed. <!-- COMPLETED/source-audit.json: checked_files 4, unchanged true -->
 >
-> Each question also has a saved review with a decision, rationale and evidence. These say "automated": a script wrote them and only checked that the cited line contains the value. ReproScout records whether a reviewer is a human, an assistant or a script, so this isn't mistaken for human validation.
+> Each question also has a saved review. These say "automated": a script wrote them and only checked that the cited line contains the value. ReproScout records whether a reviewer is a human, an assistant or a script.
 
 **On screen**
 
@@ -118,7 +117,7 @@ COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
 
 ---
 
-## Scene 4 — A blocked run with partial evidence (1:51–2:39)
+## Scene 4 — A blocked run with partial evidence (1:45–2:33)
 
 **Narration**
 
@@ -147,7 +146,7 @@ COMPLETED `report.html`, `source-audit.json`, `review-assessment.json`.*
 
 ---
 
-## Scene 5 — End-to-end acceptance (2:39–3:38)
+## Scene 5 — End-to-end acceptance (2:33–3:32)
 
 **Narration**
 
@@ -179,52 +178,48 @@ show"; [ACC-JSON]; [GH-JSON].*
 
 ---
 
-## Scene 6 — Independent reviewer study (3:38–4:15)
+## Scene 6 — Independent reviewer study (3:32–4:12)
 
-`[[STUDY RESULTS — fill after sessions]]`
+Numbers come from `reports/independent-review-study.json` (round `web-guided`, `main_totals`)
+and the interpretation from `docs/independent-review-study.md`. Only the two independent
+web-guided reviewers (W1, W2) are counted; the pilot is mentioned, not pooled.
 
-Choose **one** of the two alternatives below and delete the other. Count only independent
-researchers who did not build ReproScout; keep author self-walkthroughs separate. Report
-assistance from the session log, and say "no help" only if there were no substantive hints.
-Cite `reports/independent-review-study.json` for sample and outcome counts; use the generated
-study document for interpretation. Fill every `«…»` only from
-`docs/independent-review-study.md` once `scripts/summarize_review_study.py` has written real
-results, and cite that file next to each number. Then re-time this scene.
+**Narration**
 
-### Alternative A — sessions happened (n = 1–2, formative)
-
-**Narration (≈ 80 words)**
-
-> You also asked whether independent researchers can use these reports. I gave «N» researcher«s» who did not build ReproScout only the offline report pack: five cases, the instructions, and «no help from me / only the hints recorded in the log». <!-- deliverables/review-study/participant-instructions.md: Case 1 to Case 5; N from docs/independent-review-study.md --> «Result: how many found the cited evidence, and how many rejected or questioned the case with an unsupported interpretation.» The biggest sticking point was «X», and I changed «Y». With «N» participant«s», this is formative. It finds problems; it does not show that ReproScout makes review faster or more accurate.
+> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then two reviewers who didn't build ReproScout each reviewed five cases, with no hints. <!-- JSON rounds.web-guided: participants 2, main_totals.hints_given 0 --> Both caught modified author code, and a regression coefficient cited as a median. <!-- per_case case-2 and case-4: judgement Y 2 of 2 --> Of eight main-case answers, four were fully right, four partly right, none wrong. <!-- main_totals.judgement Y 4 / partial 4 / N 0 --> Both stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3 and case-5: partial 2 of 2 --> With two reviewers, this is formative: it finds problems; it doesn't prove better review.
 
 **On screen**
 
-- `deliverables/review-study/pack/index.html` (the Case 1–5 list), then one participant-facing
-  `report.html` from the pack.
-- The results table from `docs/independent-review-study.md`. No participant names, faces or
-  voices unless they consented in writing.
-- Caption: "Formative study, n = «N». No comparison with an ordinary review workflow."
+1. The study-mode start page: task, four-step checklist, participant-code field. (≈ 6 s,
+   during the first two sentences.)
+2. A case page with the status strip (answer present, original execution, author inputs
+   unchanged/changed, blocker) and the checklist above the evidence. Use case-2, with the
+   source-integrity panel showing the changed author file. (≈ 12 s.)
+3. The web-guided "Per case" table from `docs/independent-review-study.md`, highlighting the
+   case-2 and case-4 rows (Y 2 of 2) and the case-3 and case-5 rows (partial 2 of 2). (≈ 12 s.)
+4. Caption for the whole scene: "Formative study, n = 2 (plus a 1-person pilot). Author-facilitated
+   and author-scored. No comparison with an ordinary review workflow."
+5. No participant names, faces, voices or session recordings.
 
-### Alternative B — sessions did not happen
+**Where to capture the study-mode screens** (facilitator host, which has the gitignored
+`private/review-study/` files):
 
-**Narration (≈ 70 words)**
+```bash
+uv run python scripts/build_review_study_workspace.py \
+    --spec private/review-study/case-spec.json --out private/review-study/workspace
+uv run reproscout serve --study private/review-study/workspace \
+    --study-log private/review-study/recording-sessions --port 8765
+```
 
-> You also asked whether independent researchers can use these reports. I prepared a study for that: five offline cases, including one where an answer was scored correct but the evidence does not support its interpretation, with written instructions and a facilitator protocol. The sessions did not take place before this deadline, so independent evaluation was not done. The pack is in the repository and ready to run.
+Open `http://127.0.0.1:8765`, enter a participant code such as `recording`, and do not
+submit any case. `--study-log` keeps the recording out of the real session logs.
 
-**On screen**
-
-- `deliverables/review-study/pack/index.html`, then `deliverables/review-study/participant-instructions.html`.
-- `docs/independent-review-study.md` showing "Status: sessions not yet run."
-- Caption: "Independent evaluation not done."
-
-*Sources: `docs/independent-review-study.md`; `deliverables/review-study/`;
-`deliverables/review-study/protocol-template.md` (formative, n = 1–2, no comparison workflow);
-`audits/aris/FINAL_STRETCH_PLAN.md` §3 (case design). Do not show which numbered case is the
-unsupported-interpretation case, because the case key is kept private until sessions finish.*
+*Sources: `reports/independent-review-study.json`; `docs/independent-review-study.md`
+("Summary", "Web-guided results", "Limitations"); `deliverables/review-study/protocol-template.md`.*
 
 ---
 
-## Scene 7 — Scope and limits (4:15–4:36)
+## Scene 7 — Scope and limits (4:12–4:33)
 
 **Narration**
 
@@ -246,14 +241,11 @@ unsupported-interpretation case, because the case key is kept private until sess
 
 ---
 
-## Scene 8 — Close (4:36–4:54)
+## Scene 8 — Close (4:33–4:51)
 
 **Narration**
 
-> Next, I want a full pass on the documented target with a model provider it can reach, «more» independent review sessions, and negative tests of the execution boundary. Keep the original computation, show the evidence, and record who judged it. Thank you.
-
-Use "more" only with Alternative A of Scene 6; with Alternative B say "the first independent
-review sessions".
+> Next, I want a full pass on the documented target with a model provider it can reach, more independent review sessions, and negative tests of the execution boundary. Keep the original computation, show the evidence, and record who judged it. Thank you.
 
 **On screen**
 
@@ -274,6 +266,7 @@ provider); `audits/aris/RESULT_TO_CLAIM.md` R2 "Next" (negative integration case
 - A lesson effect, or that lessons were tested as the only intervention.
 - That the full pass ran on the documented amd64 Linux target, or that it measures reliability.
 - That the automated or assistant reviews are human validation.
+- That the review study shows usability, or that the improvement over the pilot comes from any single change.
 
 ---
 
@@ -327,15 +320,34 @@ that the inventoried inputs were unchanged. That shows where a number came from;
 answers the question correctly is still the reviewer's judgment.
 <!-- [ACC] Gates "Links and citations", "Input audit" -->
 
-**7. What did the independent reviewers find?**
-«Alternative A: summarize from docs/independent-review-study.md in two sentences, give n, and
-say it is formative.» «Alternative B: The sessions didn't happen before the deadline, so I can't
-claim anything about independent use. The pack and protocol are ready, and running them is the
-first next step.»
+**7. How did you test with users?**
+Two independent reviewers who had not built ReproScout, a classmate and my roommate, each
+reviewed five cases in the app's study mode. The app showed the task, a checklist and a status
+strip on every case, and hid the scorer's verdict; I gave no hints. Both caught the modified
+author code and the coefficient cited for a median; over the main cases they scored four fully
+right, four partly right and none wrong. Both were weak on the blocked run's next step and on
+saying what in a figure supported their answer. It is formative, n = 2, with no comparison
+workflow.
+<!-- reports/independent-review-study.json rounds.web-guided; docs/independent-review-study.md "Web-guided results" -->
 
-**8. What would you do next?**
+**8. Why did the pilot fail?**
+The pilot used static report pages with the task on a separate sheet, two report layouts and
+the scorer's "Correct = True" visible, and an AI chat assistant facilitated. The participant
+didn't know what to look for, accepted every row that showed "Correct", and got all four main
+cases wrong. That is why I built study mode. But the two rounds differ in several things at
+once, so I can't credit the improvement to any single change.
+<!-- docs/independent-review-study.md "Pilot (static pack, n = 1)", "Limitations" -->
+
+**9. Who scored it?**
+I did. I wrote the cases and a rubric before the sessions, facilitated, and scored each answer
+Y, partial or N; a decision alone never earns Y. So the scoring isn't blind, the sample is two
+people I know, and the cases are mine. The rubric, per-case tables and stuck points are in the
+repository; the private key and logs are not.
+<!-- docs/independent-review-study.md "Design" (Scoring), "Limitations" -->
+
+**10. What would you do next?**
 First, a full acceptance pass on the documented Linux target with a reachable model provider,
-then a real hosted deployment. Second, «more / the first» independent review sessions. Third,
+then a real hosted deployment. Second, more independent review sessions with recruited, unfamiliar reviewers and someone else scoring, plus the three study-mode changes the sessions pointed to: a selectable next step for blocked runs, a one-sentence "why", and asking which part of a figure supports the answer. Third,
 negative tests of the execution boundary, such as modified files, injected arguments and stale
 citations. A new lesson experiment is worth doing only with a fresh, unexposed cohort.
 <!-- audits/aris/RESULT_TO_CLAIM.md R2 "Next", R1 "Next experiment"; FINAL_STRETCH_PLAN.md "Deferred" -->
@@ -360,10 +372,12 @@ citations. A new lesson experiment is worth doing only with a fresh, unexposed c
      an editor.
    - Scene 5: the GitHub Actions page for run 46333721931 (or the [ACC] table) and
      `reports/intended-host-acceptance-v11.json` with the gates and scope visible.
-   - Scene 6: `deliverables/review-study/pack/index.html`, plus the results table if sessions ran.
+   - Scene 6: the study-mode start page and a case page with the status strip (case-2), from
+     `serve --study` as described in Scene 6; then the web-guided per-case table in
+     `docs/independent-review-study.md`.
    - End card and title card.
-3. **Scene 6:** choose Alternative A or B after the sessions, fill the «…» fields from
-   `docs/independent-review-study.md`, and update Scene 8 and Q&A 3, 7 and 8 to match.
+3. **Scene 6:** filled from the finished sessions (Alternative A). Re-check the numbers against
+   `reports/independent-review-study.json` if the summarizer is rerun.
 4. **Voice:** decide whether to record in your own voice or reuse the authorized Qwen cloned
    voice from the midpoint (`docs/video-demo-production.md`). If cloned, keep the disclosure in
    the description and Q&A 3. No audio has been generated for this draft.

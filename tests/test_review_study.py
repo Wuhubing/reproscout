@@ -186,12 +186,12 @@ def test_committed_study_metadata_has_no_key_content():
     assert not any(
         "case-key" in p or "answer-sheet" in p or p.startswith("private/") for p in tracked
     )
+    # Sessions are finished, so the results page and JSON may now name case types; the
+    # participant-facing materials and the scripts must still carry no key content.
     checked = [
         STUDY / "protocol-template.md",
         STUDY / "session-log-template.csv",
         STUDY / "participant-instructions.md",
-        ROOT / "docs/independent-review-study.md",
-        ROOT / "reports/independent-review-study.json",
         ROOT / "scripts/build_review_study_pack.py",
         ROOT / "scripts/summarize_review_study.py",
     ]
@@ -430,3 +430,34 @@ def test_rejects_duplicates_and_unknown_cases(tmp_path):
         run(tmp_path, [row(case="case-1"), row(case="case-1")])
     with pytest.raises(summary.LogError, match="unknown case"):
         run(tmp_path, [row(case="case-9")])
+
+
+def test_stuck_points_are_labelled_as_facilitator_notes(tmp_path):
+    result = run(
+        tmp_path,
+        [row(case="case-3", facilitator_judgement="partial", stuck_point="Scorer note: vague")],
+    )
+    doc = summary.markdown(result)
+    assert "participants' words)" not in doc.replace("participants' words only in quotes)", "")
+    assert summary.STUCK_HEADING in doc and "facilitator's notes" in summary.STUCK_HEADING
+
+
+def test_relabel_renames_participants_everywhere(tmp_path):
+    log = tmp_path / "log.csv"
+    write_log(log, [row(participant="p1", case="case-3", facilitator_judgement="Y")])
+    rows = summary.relabel(summary.read_rows([log]), summary.parse_labels(["p1=W1"]))
+    result = summary.summarize(rows, KEY)
+    assert [p["participant"] for p in result["per_participant"]] == ["W1"]
+    assert "| p1 |" not in summary.markdown(result)
+    with pytest.raises(SystemExit):
+        summary.parse_labels(["p1"])
+
+
+def test_regeneration_keeps_hand_written_sections():
+    first = summary.merge_doc(None, "# Independent review study\n\ntables v1\n")
+    assert first.startswith(summary.GENERATED_BEGIN) and "tables v1" in first
+    edited = "# Title\n\nDesign notes.\n\n" + first + "\n## Limitations\n\nSmall n.\n"
+    again = summary.merge_doc(edited, "# Independent review study\n\ntables v2\n")
+    assert again.startswith("# Title\n\nDesign notes.")
+    assert "tables v2" in again and "tables v1" not in again
+    assert again.rstrip().endswith("Small n.") and again.count("# Independent review study") == 0
