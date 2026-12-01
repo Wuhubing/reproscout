@@ -1,9 +1,9 @@
 # MIT Parley provider and the opt-in local token estimate
 
 The intended-host GitHub Actions acceptance run uses an MIT Parley key
-(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. **Parley is reachable only from
-the MIT network**: GitHub-hosted runners cannot connect to it (run 46333721931 failed its
-first model call with `APIConnectionError`), so the full acceptance run was completed on a
+(`https://parley.api.mit.edu/v1`) instead of an OpenAI key. **The retained GitHub-hosted run could
+not reach Parley** (run 46333721931 failed its first model call with `APIConnectionError`),
+while the MIT-network run succeeded, so the full acceptance run was completed on a
 machine inside the MIT network instead; see `docs/intended-host-acceptance.md`.
 
 Scope of that acceptance evidence: the GitHub run on the documented amd64 Linux target did
@@ -173,7 +173,7 @@ For the recorded samples that is $0.021–0.023. On settlement the reservation i
 replaced by the actual cost, so over-estimation does not accumulate across successful
 calls.
 
-- **Cost limit:** early cost denial is possible only near the limit. Native mode is
+- **Cost limit:** a call is denied when the remaining budget is below its full input-plus-output reservation (up to about $0.063 per call at the acceptance limits). Native mode is
   affected too, because both modes reserve the full output cap.
 - **Context limit:** text-only requests hit it once the raw JSON reaches about 45,952
   o200k tokens, because ceil(1.25 × raw) + 512 + 2048 must be ≤ 60,000.

@@ -186,12 +186,12 @@ def test_committed_study_metadata_has_no_key_content():
     assert not any(
         "case-key" in p or "answer-sheet" in p or p.startswith("private/") for p in tracked
     )
+    # Sessions are finished, so the results page and JSON may now name case types; the
+    # participant-facing materials and the scripts must still carry no key content.
     checked = [
         STUDY / "protocol-template.md",
         STUDY / "session-log-template.csv",
         STUDY / "participant-instructions.md",
-        ROOT / "docs/independent-review-study.md",
-        ROOT / "reports/independent-review-study.json",
         ROOT / "scripts/build_review_study_pack.py",
         ROOT / "scripts/summarize_review_study.py",
     ]
@@ -245,6 +245,7 @@ def row(**fields):
         "found_evidence": "Y",
         "decision": "accept",
         "reason": "cited line",
+        "hints_given": "0",
     }
     return {**base, **fields}
 
@@ -377,6 +378,31 @@ def test_substantive_help_is_excluded_from_unaided_subset(tmp_path):
     assert "zero substantive hints" in doc and hint in doc
 
 
+def test_blank_assistance_is_unknown_not_unaided(tmp_path):
+    result = run(
+        tmp_path,
+        [
+            row(case="case-3", facilitator_judgement="Y"),
+            row(participant="P2", case="case-3", facilitator_judgement="Y", hints_given=""),
+            row(
+                participant="P3",
+                case="case-3",
+                facilitator_judgement="Y",
+                hints_given="1",
+                hint_text="look again at the table",
+            ),
+        ],
+    )
+    main, unaided = result["main_totals"], result["unaided_subset_totals"]
+    assert main["assistance"] == {"aided": 1, "unaided": 1, "unknown": 1}
+    assert unaided["rows"] == 1
+    assert "1 row(s) with substantive help" in result["scope"]
+    assert "1 row(s) without an assistance record" in result["scope"]
+    assert "no guidance" not in result["scope"]
+    with pytest.raises(summary.LogError, match="record hints_given"):
+        run(tmp_path, [row(case="case-1", hints_given="", hint_text="move-on prompt")])
+
+
 def test_hint_entries_must_match_count(tmp_path):
     with pytest.raises(summary.LogError, match="exactly hints_given"):
         run(tmp_path, [row(case="case-1", hints_given="2", hint_text="move-on prompt")])
@@ -404,3 +430,111 @@ def test_rejects_duplicates_and_unknown_cases(tmp_path):
         run(tmp_path, [row(case="case-1"), row(case="case-1")])
     with pytest.raises(summary.LogError, match="unknown case"):
         run(tmp_path, [row(case="case-9")])
+
+
+def test_stuck_points_are_labelled_as_facilitator_notes(tmp_path):
+    result = run(
+        tmp_path,
+        [row(case="case-3", facilitator_judgement="partial", stuck_point="Scorer note: vague")],
+    )
+    doc = summary.markdown(result)
+    assert "participants' words)" not in doc.replace("participants' words only in quotes)", "")
+    assert summary.STUCK_HEADING in doc and "facilitator's notes" in summary.STUCK_HEADING
+
+
+def test_relabel_renames_participants_everywhere(tmp_path):
+    log = tmp_path / "log.csv"
+    write_log(log, [row(participant="p1", case="case-3", facilitator_judgement="Y")])
+    rows = summary.relabel(summary.read_rows([log]), summary.parse_labels(["p1=W1"]))
+    result = summary.summarize(rows, KEY)
+    assert [p["participant"] for p in result["per_participant"]] == ["W1"]
+    assert "| p1 |" not in summary.markdown(result)
+    with pytest.raises(SystemExit):
+        summary.parse_labels(["p1"])
+
+
+def test_regeneration_keeps_hand_written_sections():
+    first = summary.merge_doc(None, "# Independent review study\n\ntables v1\n")
+    assert first.startswith(summary.GENERATED_BEGIN) and "tables v1" in first
+    edited = "# Title\n\nDesign notes.\n\n" + first + "\n## Limitations\n\nSmall n.\n"
+    again = summary.merge_doc(edited, "# Independent review study\n\ntables v2\n")
+    assert again.startswith("# Title\n\nDesign notes.")
+    assert "tables v2" in again and "tables v1" not in again
+    assert again.rstrip().endswith("Small n.") and again.count("# Independent review study") == 0
+
+
+def test_public_output_emits_no_free_text_responses(tmp_path):
+    secret_reason, secret_step, secret_note = "PASTED-REASON-123", "STEP-456", "RAW-NOTE-789"
+    log = tmp_path / "log.csv"
+    columns = [*summary.COLUMNS, "study_round"]
+    with log.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerow(
+            {
+                **{c: "" for c in columns},
+                **row(case="case-3", reason=secret_reason, next_step=secret_step),
+                "stuck_point": secret_note,
+                "facilitator_judgement": "partial",
+                "study_round": "web-guided",
+            }
+        )
+    rows = summary.read_rows([log])
+    rows[0]["log"] = {
+        "session": "20990101T000000Z-deadbeef",
+        "seconds_on_case": 1.0,
+        "found_basis": "key_evidence",
+        "tabs_opened": [],
+        "checklist_steps": [],
+        "trace_opened": False,
+    }
+    summary.apply_public_notes(rows, {"P1/case-3": "reviewed paraphrase"})
+    result = summary.public_summary(summary.summarize_rounds(rows, KEY))
+    text = json.dumps(result) + summary.markdown_rounds(result)
+    for secret in (secret_reason, secret_step, secret_note, "deadbeef"):
+        assert secret not in text
+    group = result["rounds"]["web-guided"]
+    for out in group["rows"]:
+        assert set(out) <= {*summary.PUBLIC_ROW_FIELDS, "reason_given", "next_step_given", "log"}
+        assert not {"reason", "next_step", "stuck_point", "hint_text"} & set(out)
+        assert "session" not in out.get("log", {})
+    assert group["stuck_points"][0]["scorer_note_paraphrase"] == "reviewed paraphrase"
+    assert summary.PUBLIC_STUCK_HEADING in text
+
+
+def test_repeat_participant_is_reported_apart_from_first_exposure(tmp_path):
+    log = tmp_path / "log.csv"
+    columns = [*summary.COLUMNS, "study_round"]
+    repeat = "repeat participant: completed the static pilot earlier"
+    entries = [
+        ("P1", "none", "pilot-static", "N"),
+        ("W1", repeat, "web-guided", "Y"),
+        ("W2", "none", "web-guided", "partial"),
+    ]
+    with log.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for who, exposure, study_round, judgement in entries:
+            writer.writerow(
+                {
+                    **{c: "" for c in columns},
+                    **row(participant=who, prior_exposure=exposure, case="case-3"),
+                    "facilitator_judgement": judgement,
+                    "study_round": study_round,
+                }
+            )
+    result = summary.summarize_rounds(summary.read_rows([log]), KEY)
+    web = result["rounds"]["web-guided"]
+    assert web["participants"] == 1 and web["main_totals"]["judgement"]["partial"] == 1
+    assert web["main_totals"]["judgement"]["Y"] == 0  # the repeat's Y is not a headline count
+    assert [r["participant"] for r in web["rows"]] == ["W2"]
+    assert web["rows"][0]["first_exposure"] is True
+    repeats = result["repeat_participants"]["rounds"]
+    assert list(repeats) == ["web-guided"]
+    assert [r["participant"] for r in repeats["web-guided"]["rows"]] == ["W1"]
+    assert repeats["web-guided"]["rows"][0]["first_exposure"] is False
+    assert result["participants"] == 2  # P1 and W2; W1 is P1 again
+    doc = summary.markdown_rounds(summary.public_summary(result))
+    assert "Repeat participant (not first exposure): web-guided" in doc
+    assert "confounded by learning" in doc and "web-guided, first exposure" in doc
+    assert summary.public_summary(result)["repeat_participants"]["rounds"]["web-guided"]["public"]

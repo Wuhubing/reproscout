@@ -2,23 +2,25 @@
 
 **An independent MIT 1.125 project by Weibing Wang.** I developed ReproScout to help researchers run original scientific code, inspect evidence behind candidate answers, record attributed reviews, and export portable reports.
 
-**[Watch the 4:26 product demonstration](https://youtu.be/FWAhCytPl-0)** · **[Explore the evidence website](https://wuhubing.github.io/reproscout/)** · **[First-delivery guide](docs/first-delivery.md)**
+**[Watch the final video (3:47)](https://youtu.be/3fkJ3YcN-SU)** · **[Explore the evidence website](https://wuhubing.github.io/reproscout/)** · [Midpoint demonstration (4:26)](https://youtu.be/FWAhCytPl-0) · [First-delivery guide](docs/first-delivery.md)
 
-The video shows prepared-project import, bounded execution, evidence inspection, source integrity, assistant-attributed reviews, and offline report export. The website is a read-only evidence archive; the authenticated execution app has been verified on the development host.
+The final video covers the problem, the architecture, three key code paths, a completed and a blocked run, and results; its script and sources are in [docs/final-video-script.md](docs/final-video-script.md). The midpoint video shows prepared-project import, bounded execution, evidence inspection, source integrity, assistant-attributed reviews, and offline report export. The website is a read-only evidence archive; the authenticated execution app has been verified on the development host.
 
 **GitHub Actions investigation:** [Feasibility, official limits, and a successful real Docker acceptance run](docs/github-actions-feasibility.md). Suitable for repository CI; not wired as the public application compute backend.
 
-**Intended-host acceptance (v11): implemented; runner execution pending.** A workflow for a clean amd64 Linux VM installs from the README, serves the app, and drives a completed and a deliberately blocked reproduction through its HTTP API, with automated reviews, restart persistence and offline report checks. [Design, gates and how to run it](docs/intended-host-acceptance.md).
+**Intended-host acceptance (v11): the run on the documented target did not complete; the full pass ran once on a non-target host.** A workflow for a clean amd64 Linux VM installs from the README, serves the app, and drives a completed and a deliberately blocked reproduction through its HTTP API, with automated reviews, restart persistence and offline report checks. On a GitHub-hosted Ubuntu runner (the documented target) it stopped at the first model call because the provider call failed on that runner (it succeeded on the MIT-network host); all 41 gates passed once on a Mac mini inside the MIT network, which is not the documented target. [Results, design and how to run it](docs/intended-host-acceptance.md).
 
 **v0.10 authenticated execution pilot:** browser login, private ZIP uploads, real Docker runs, saved reviews, and report export. [Setup, validation, and deployment status](docs/online-pilot-v10.md). Public execution hosting is pending a server; the existing Pages site remains read-only.
 
 **Public evidence website:** [Open ReproScout](https://wuhubing.github.io/reproscout/). Explore published runs, inspect evidence, and download reports. GitHub Pages is read-only; import, execution, and review editing run locally. [New project walkthrough](docs/new-project-walkthrough-v9.md) · [Website deployment](docs/github-pages.md).
 
+**Review-study mode:** build the private study workspace with `scripts/build_review_study_workspace.py`, then run `uv run reproscout serve --study private/review-study/workspace`; see the [facilitator protocol template](deliverables/review-study/protocol-template.md) and the [study results](docs/independent-review-study.md).
+
 **v0.8 local App:** run `uv run reproscout serve` and open `http://127.0.0.1:8765`. [Workspace guide](docs/workspace-guide-v8.md) · [Validation](docs/workspace-release-v8.md) · [Frontend references](docs/frontend-references-v8.md).
 
 **v0.7 product workflow:** [User guide](docs/product-guide.md) · [Offline review dashboard](reports/index.html) · [Release validation](docs/product-release-v7.md). Historical experiments remain available from the dashboard.
 
-**Demonstrated contribution and scope.** ReproScout provides an evidence-linked review workflow for prepared scientific projects. Recorded acceptance runs demonstrate links from candidate answers to original execution output, input and source-integrity checks, attributed reviews, and portable offline reports. Blocked attempts retain execution history and diagnostic evidence. Independent researcher usability and deployment on the intended host remain to be evaluated.
+**Demonstrated contribution and scope.** ReproScout provides an evidence-linked review workflow for prepared scientific projects. Recorded acceptance runs demonstrate links from candidate answers to original execution output, input and source-integrity checks, attributed reviews, and portable offline reports. Blocked attempts retain execution history and diagnostic evidence. In a [small formative study](docs/independent-review-study.md), one first-time reviewer using the guided web mode identified both the modified-author-code case and the coefficient-vs-median citation; a repeat participant (who had earlier taken a static-pack pilot) did the same. Blocked-run next steps and figure reasoning remained weak points. End-to-end acceptance on the documented deployment target did not complete (the model provider was unreachable from the runner); the full pass ran on a non-target host inside the MIT network ([acceptance record](docs/intended-host-acceptance.md)).
 
 Separately, earlier lesson experiments asked whether frozen lessons help subsequent attempts. They did not establish a lesson benefit and are kept as historical research below; they should not be read as isolating a lesson effect.
 
@@ -183,8 +185,7 @@ uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 ```
 
-The current suite passes 83 software tests (`uv run pytest`, 2026-11-29); deterministic
-environment checks run separately through `reproscout validate`.
+At this checkout, `uv run pytest -q` reports 187 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
 Tests cover unsafe archives, stale result exclusion, evidence boundaries, original
 numeric scoring, cached-token accounting, pre-dispatch reservations, and freeze
 integrity. Container checks are run separately through `validate`.

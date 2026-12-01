@@ -55,6 +55,7 @@ class Workspace:
         self.lock = threading.RLock()
         self.processes = {}
         self.token = secrets.token_urlsafe(32)
+        self.study = None  # StudyMode when served with --study
         # A restart must not pretend an interrupted worker is still under supervision.
         for path in (self.state / "jobs").glob("*/job.json"):
             job = read(path.parent, path.name, {})
@@ -240,9 +241,14 @@ class Workspace:
         return versions[-1].parent if versions else source
 
     def jobs(self):
+        if self.study:
+            return []
         return [read(p.parent, p.name) for p in sorted((self.state / "jobs").glob("*/job.json"))]
 
     def runs(self):
+        return self.study.runs() if self.study else self.base_runs()
+
+    def base_runs(self):
         result = []
         jobs = {j.get("run_id"): j for j in self.jobs()}
         for key, source in self.sources().items():
@@ -280,6 +286,9 @@ class Workspace:
         return sorted(result, key=lambda x: x["id"], reverse=True)
 
     def details(self, key):
+        return self.study.details(key) if self.study else self.base_details(key)
+
+    def base_details(self, key):
         source = self.source(key)
         reviewed = self.reviewed_source(key)
         m = read(source, "manifest.json", {})
@@ -287,7 +296,7 @@ class Workspace:
         return {
             "reviews": assessment.get("review_history", [])
             + [assessment.get("manual_review") or {}],
-            "run": next(r for r in self.runs() if r["id"] == key),
+            "run": next(r for r in self.base_runs() if r["id"] == key),
             "manifest": {
                 k: m.get(k)
                 for k in (
@@ -531,6 +540,27 @@ def handler(workspace):
             try:
                 url = urlsplit(self.path)
                 parts = unquote(url.path).strip("/").split("/")
+                study = self.workspace.study
+                if study and parts == ["api", "bootstrap"]:
+                    return self.send(
+                        {
+                            "csrf": self.workspace.token,
+                            "version": "0.10.0",
+                            "credential_ready": False,
+                            "study": study.public(),
+                            "projects": [],
+                            "runs": self.workspace.runs(),
+                            "lessons": [],
+                            "jobs": [],
+                        }
+                    )
+                if study and (
+                    parts[:1] == ["archive"]
+                    or (len(parts) >= 4 and parts[:2] == ["api", "runs"] and parts[3] == "export")
+                ):
+                    return self.send({"error": "Not available in study mode"}, 404)
+                if study and len(parts) >= 3 and parts[:2] == ["api", "runs"]:
+                    study.case_for_run(parts[2])
                 if parts == ["api", "bootstrap"]:
                     return self.send(
                         {
@@ -573,16 +603,21 @@ def handler(workspace):
                             attachment=f"{identifier(key)}.zip",
                         )
                     if parts[3] == "trace":
-                        return self.send(
-                            read(
-                                self.workspace.source(key),
-                                "trajectory.json",
-                                {
-                                    "messages": [],
-                                    "note": "Trace export becomes available after finalization.",
-                                },
-                            )
+                        trace = read(
+                            self.workspace.source(key),
+                            "trajectory.json",
+                            {
+                                "messages": [],
+                                "note": "Trace export becomes available after finalization.",
+                            },
                         )
+                        if study:
+                            from .study import redact, strip_lessons
+
+                            snapshot = read(self.workspace.source(key), "lessons-snapshot.json", [])
+                            contents = [r.get("content") for r in snapshot if isinstance(r, dict)]
+                            trace = strip_lessons(redact(trace), contents)
+                        return self.send(trace)
                 if parts[:1] == ["archive"]:
                     base = self.workspace.root / "reports"
                     path = (base / "/".join(parts[1:])).resolve()
@@ -620,6 +655,23 @@ def handler(workspace):
             try:
                 parts = unquote(urlsplit(self.path).path).strip("/").split("/")
                 size = int(self.headers.get("Content-Length", 0))
+                study = self.workspace.study
+                if study:
+                    # Study mode is read-only except for the local interaction log.
+                    if parts[:2] != ["api", "study"] or len(parts) != 3:
+                        return self.send({"error": "Not available in study mode"}, 403)
+                    if not 0 < size <= 50_000:
+                        raise ValueError("Invalid request size")
+                    data = json.loads(self.rfile.read(size))
+                    if not isinstance(data, dict):
+                        raise ValueError("Invalid study request")
+                    if parts[2] == "session":
+                        return self.send(study.log.start(data.get("participant")), 201)
+                    if parts[2] == "event":
+                        return self.send(study.event(data), 201)
+                    if parts[2] == "decision":
+                        return self.send(study.decision(data), 201)
+                    return self.send({"error": "Unknown endpoint"}, 404)
                 if parts == ["api", "projects", "import"]:
                     from .project_import import MAX_UPLOAD
 
@@ -685,7 +737,26 @@ def handler(workspace):
     return Handler
 
 
-def serve(root, port=8765, key_file=None):
+def study_workspace(root, study, log_dir=None):
+    """Workspace over a built study directory, logging under root/private only."""
+    from .study import StudyLog, StudyMode
+
+    study = (root / study).resolve()
+    if not (study / "study.json").is_file():
+        raise ValueError(
+            f"{study} is not a study workspace; build it with scripts/build_review_study_workspace.py"
+        )
+    workspace = Workspace(study)
+    log = StudyLog((root / log_dir) if log_dir else study.parent / "sessions", root)
+    workspace.study = StudyMode(workspace, log)
+    return workspace
+
+
+def serve(root, port=8765, key_file=None, study=None, study_log=None):
+    if study:
+        # No model credential is loaded in study mode: nothing can be started.
+        workspace = study_workspace(root, study, study_log)
+        root, key_file = workspace.root, None
     if key_file:
         from .cli import load_key
 
@@ -700,9 +771,15 @@ def serve(root, port=8765, key_file=None):
         raise ValueError(
             "Another workspace server is already running for this repository"
         ) from None
-    workspace = Workspace(root)
+    if not study:
+        workspace = Workspace(root)
     server = ThreadingHTTPServer(("127.0.0.1", port), handler(workspace))
     print(f"ReproScout workspace: http://127.0.0.1:{server.server_port}", flush=True)
+    if study:
+        print(
+            f"Study mode: {len(workspace.study.cases)} cases; log {workspace.study.log.directory}",
+            flush=True,
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

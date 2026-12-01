@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -209,7 +209,7 @@ function App() {
     refresh().catch((e) => setError(e.message));
   }, []);
   useEffect(() => {
-    if (READ_ONLY || loginRequired) return;
+    if (READ_ONLY || loginRequired || boot?.study?.enabled) return;
     const timer = setInterval(async () => {
       try {
         const b = await api("/runs");
@@ -220,7 +220,7 @@ function App() {
       } catch {}
     }, 2500);
     return () => clearInterval(timer);
-  }, [selected, loginRequired]);
+  }, [selected, loginRequired, boot?.study?.enabled]);
   function navigate(next: string) {
     setSelected(null);
     setPage(next);
@@ -252,6 +252,7 @@ function App() {
     ["runs", "Runs & reviews", ListChecks],
     ["lessons", "Lessons", BookOpen],
   ] as const;
+  if (boot?.study?.enabled) return <StudyApp boot={boot} />;
   if (loginRequired) return <SignIn onLogin={async () => {await refresh(); setLoginRequired(false); setError(""); setPage("overview");}}/>;
   return (
     <div className="app-shell">
@@ -1248,11 +1249,13 @@ function RunDetail({
   onChange,
   onError,
   onNotice,
+  study,
 }: {
   data: Data;
   onChange: () => Promise<void>;
   onError: (s: string) => void;
   onNotice: (s: string) => void;
+  study?: StudyContext;
 }) {
   const [tab, setTab] = useState("results"),
     [qid, setQid] = useState(""),
@@ -1264,6 +1267,9 @@ function RunDetail({
     [rationale, setRationale] = useState(""),
     [saving, setSaving] = useState(false),
     [trace, setTrace] = useState<Data | null>(null);
+  const codeRef = useRef<HTMLDivElement | null>(null);
+  const [previewFor, setPreviewFor] = useState(""),
+    lastView = useRef("");
   const r = data.run,
     a = data.assessment,
     questions = data.manifest.questions || {},
@@ -1277,28 +1283,82 @@ function RunDetail({
   const decision = reviewedBy?.questions?.[current];
   const isActive = active(r.status);
   useEffect(() => {
-    setEvidence(candidate?.evidence?.[0] || null);
+    setEvidence(study ? null : candidate?.evidence?.[0] || null);
     setRationale("");
     setSupport("uncertain");
   }, [r.id, current, candidate?.evidence?.[0]?.artifact]);
   useEffect(() => {
     if (!evidence) {
       setPreview(null);
+      setPreviewFor("");
       return;
     }
+    const artifact = evidence.artifact;
     const url =
       "/runs/" +
       r.id +
       "/evidence?artifact=" +
-      encodeURIComponent(evidence.artifact);
-    if (data.artifacts[evidence.artifact]?.kind === "image") {
-      setPreview({ image: resource(url, true) });
+      encodeURIComponent(artifact);
+    setPreviewFor("");
+    if (data.artifacts[artifact]?.kind === "image") {
+      // An image counts as displayed only once it has loaded (see onLoad below).
+      setPreview({ image: resource(url, true), artifact });
       return;
     }
     api(url)
-      .then(setPreview)
+      .then((value) => {
+        setPreview(value);
+        setPreviewFor(artifact);
+      })
       .catch((e) => onError(e.message));
   }, [evidence?.artifact, r.id]);
+  useEffect(() => {
+    // Study mode: once an artifact is displayed, record the displayed artifact and selected
+    // range (cited link, checklist, dropdown, range inputs, line click, or image) and bring the
+    // selection into view. Short debounce so typing a range logs the settled value once.
+    if (!study || !preview || !evidence || previewFor !== evidence.artifact) return;
+    const timer = setTimeout(() => {
+      const box = codeRef.current,
+        line = box?.querySelector(".highlight") as HTMLElement | null;
+      if (box && line) box.scrollTop = line.offsetTop - box.offsetTop - box.clientHeight / 3;
+      const view = [evidence.artifact, evidence.line_start ?? "", evidence.line_end ?? ""].join(":");
+      if (view === lastView.current) return;
+      lastView.current = view;
+      study.log("evidence_view", {
+        artifact: evidence.artifact,
+        line_start: evidence.line_start ?? null,
+        line_end: evidence.line_end ?? null,
+        image: data.artifacts[evidence.artifact]?.kind === "image",
+        cited_artifact: (study.detail.cited_evidence || []).some(
+          (c: Data) => c.artifact === evidence.artifact,
+        ),
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [preview, previewFor, evidence?.artifact, evidence?.line_start, evidence?.line_end]);
+  function openTab(id: string) {
+    setTab(id);
+    study?.log("tab_open", { tab: id });
+    if (id === "trace") {
+      study?.log("trace_open", {});
+      api("/runs/" + r.id + "/trace")
+        .then(setTrace)
+        .catch((e) => onError((e as Error).message));
+    }
+  }
+  function showPanel(id: string, panel: string) {
+    if (id !== tab) openTab(id);
+    study?.log("panel_open", { panel });
+    setTimeout(() => document.getElementById(panel)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
+  function openCited(index = 0) {
+    const cited = (study?.detail.cited_evidence || [])[index];
+    if (!cited) return;
+    if (tab !== "results") openTab("results");
+    setEvidence({ ...cited });
+    study?.log("panel_open", { panel: "cited_output", artifact: cited.artifact });
+    setTimeout(() => document.getElementById("study-evidence")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
   async function saveReview() {
     setSaving(true);
     try {
@@ -1321,6 +1381,15 @@ function RunDetail({
   }
   return (
     <>
+      {study && (
+        <StudyHeader
+          data={data}
+          study={study}
+          showPanel={showPanel}
+          openCited={openCited}
+        />
+      )}
+      {!study && (<>
       <div className="page-heading">
         <div>
           <div className="eyebrow">
@@ -1375,6 +1444,7 @@ function RunDetail({
         <span>{money(r.cost)} estimated</span>
         <span className="score-label">{r.scoring}</span>
       </div>
+      </>)}
       {isActive && (
         <div className="running-banner">
           <LoaderCircle className="spin" size={20} />
@@ -1392,7 +1462,7 @@ function RunDetail({
         </div>
       )}
       {data.blocker && (
-        <div className="callout warning">
+        <div className="callout warning" id="study-blocker">
           <TriangleAlert />
           <div>
             <b>Known offline dependency blocker</b>
@@ -1409,13 +1479,14 @@ function RunDetail({
           ["source", "Source integrity"],
           ["lessons", "Loaded lessons"],
           ["trace", "Full trace"],
-        ].map(([id, title]) => (
+        ].filter(([id]) => !study || id !== "lessons").map(([id, title]) => (
           <button
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? "active" : ""}
             key={id}
             onClick={async () => {
+              if (study) return openTab(id);
               setTab(id);
               if (id === "trace") {
                 try {
@@ -1491,10 +1562,23 @@ function RunDetail({
                 A valid citation does not establish semantic support. Match the
                 metric, object, and units.
               </p>
+              {study && (
+                <div className="study-cited padded">
+                  <b>Cited output</b>
+                  {(study.detail.cited_evidence || []).map((ev: Data, i: number) => (
+                    <button className="text-link" key={i} onClick={() => openCited(i)}>
+                      {ev.artifact.replace("artifacts/", "")}
+                      {ev.line_start ? ` · lines ${ev.line_start}–${ev.line_end || ev.line_start}` : ""}
+                    </button>
+                  ))}
+                  {!study.detail.cited_evidence?.length && <span className="muted">No output is cited.</span>}
+                </div>
+              )}
               {candidate?.explanation && (
                 <p className="padded">{candidate.explanation}</p>
               )}
             </section>
+            {study ? <StudyDecision study={study} onError={onError} /> : (
             <section className="panel review-form">
               <div className="panel-heading">
                 <h2>Your review</h2>
@@ -1579,8 +1663,9 @@ function RunDetail({
                 {READ_ONLY ? "Review editing requires local app" : "Save review"}
               </button>
             </section>
+            )}
           </section>
-          <section className="panel evidence-panel">
+          <section className="panel evidence-panel" id="study-evidence">
             <div className="panel-heading">
               <h2>
                 <FileText size={18} />
@@ -1598,6 +1683,7 @@ function RunDetail({
                   onChange={(e) =>
                     setEvidence({
                       artifact: e.target.value,
+                      ...(study ? { line_start: undefined, line_end: undefined } : {}),
                       ...(data.artifacts[e.target.value]?.kind === "image"
                         ? {}
                         : { line_start: 1, line_end: 1 }),
@@ -1651,13 +1737,28 @@ function RunDetail({
                 )}
             </div>
             {preview?.image ? (
-              <img
-                className="evidence-image"
-                src={preview.image}
-                alt="Retained generated output"
-              />
+              <>
+                <img
+                  className="evidence-image"
+                  src={preview.image}
+                  alt="Retained generated output"
+                  style={preview.failed ? { display: "none" } : undefined}
+                  onLoad={() => {
+                    if (preview.artifact === evidence?.artifact) setPreviewFor(preview.artifact);
+                  }}
+                  onError={() => {
+                    setPreview({ ...preview, failed: true });
+                    study?.log("image_load_failed", { artifact: preview.artifact });
+                  }}
+                />
+                {preview.failed && (
+                  <Empty title="Image could not be loaded">
+                    The retained image did not load. Tell the facilitator if this persists.
+                  </Empty>
+                )}
+              </>
             ) : preview?.text !== undefined ? (
-              <div className="code-view" tabIndex={0}>
+              <div className="code-view" tabIndex={0} ref={codeRef}>
                 {preview.text.split("\n").map((text: string, i: number) => (
                   <div
                     className={
@@ -1670,13 +1771,13 @@ function RunDetail({
                   >
                     <button
                       title="Select this evidence line"
-                      onClick={() =>
+                      onClick={() => {
                         setEvidence({
                           ...evidence,
                           line_start: i + 1,
                           line_end: i + 1,
-                        })
-                      }
+                        });
+                      }}
                     >
                       {i + 1}
                     </button>
@@ -1701,7 +1802,7 @@ function RunDetail({
         </div>
       )}
       {tab === "execution" && (
-        <div className="execution-grid">
+        <div className="execution-grid" id="study-tab-execution">
           <section className="panel padded">
             <h2>Execution timeline</h2>
             <p className="muted">
@@ -1736,10 +1837,31 @@ function RunDetail({
               ))}
             </div>
             {!data.ledger.length && (
-              <Empty title="No execution steps yet">
-                The controller is preparing, or this attempt stopped before
-                execution.
+              <Empty title={study ? "No controlled execution ledger" : "No execution steps yet"}>
+                {study
+                  ? "This attempt did not record author executions in a controlled ledger. See the recorded tool steps and the full trace."
+                  : "The controller is preparing, or this attempt stopped before execution."}
               </Empty>
+            )}
+            {study && (
+              <div id="study-steps">
+                <h3>Recorded tool steps</h3>
+                <p className="muted">Each command the agent ran, in order, with its exit code.</p>
+                {(data.steps || []).map((step: Data, i: number) => (
+                  <details
+                    className="trace-message"
+                    key={i}
+                    onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && study.log("panel_open", { panel: "tool_step", index: i })}
+                  >
+                    <summary>
+                      <span className="badge">{step.exit_code === undefined ? "step" : "exit " + step.exit_code}</span>
+                      <span>{String(step.command || step.operation || step.path || "Recorded step").slice(0, 110)}</span>
+                    </summary>
+                    <pre>{JSON.stringify(step, null, 2)}</pre>
+                  </details>
+                ))}
+                {!data.steps?.length && <p className="muted">No tool steps recorded.</p>}
+              </div>
             )}
           </section>
           <section className="panel padded">
@@ -1783,7 +1905,7 @@ function RunDetail({
         </div>
       )}
       {tab === "source" && (
-        <section className="panel padded">
+        <section className="panel padded" id="study-tab-source">
           <h2>Source & input integrity</h2>
           <div className="callout">
             <ShieldCheck />
@@ -1811,7 +1933,7 @@ function RunDetail({
               ))}
             </ul>
           )}
-          <details>
+          <details onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && study?.log("panel_open", { panel: "source_audit_record" })}>
             <summary>Source audit record</summary>
             <pre>{JSON.stringify(data.source_audit, null, 2)}</pre>
           </details>
@@ -1843,14 +1965,18 @@ function RunDetail({
         </section>
       )}
       {tab === "trace" && (
-        <section className="panel padded">
+        <section className="panel padded" id="study-tab-trace">
           <h2>Visible execution trace</h2>
           <p className="muted">
             Messages and tool interactions. Encrypted provider reasoning is
             excluded.
           </p>
           {trace?.messages?.map((m: Data, i: number) => (
-            <details className="trace-message" key={i}>
+            <details
+              className="trace-message"
+              key={i}
+              onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && study?.log("trace_message_open", { index: i, role: m.role })}
+            >
               <summary>
                 <span className={"badge " + m.role}>{m.role}</span>
                 <span>
@@ -1871,6 +1997,556 @@ function RunDetail({
         </section>
       )}
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------
+// Guided review-study mode (reproscout serve --study). The same text and checklist are
+// shown for every case; nothing here is case specific. Scorer correctness is removed by the
+// server before it reaches the browser.
+
+type StudyContext = {
+  info: Data;
+  participant: string;
+  detail: Data;
+  position: string;
+  session: string;
+  log: (event: string, detail?: Data) => void;
+  onSubmitted: (next: string | null) => void;
+  onSkip: () => void;
+};
+
+const STUDY_TASK =
+  "An AI agent claims it reproduced a result from a paper by running the authors' released code. Decide whether the evidence in this report supports the claimed answer as a run of the supplied, unmodified author code and data.";
+const STUDY_STEPS = [
+  "Open the cited output and check the value is there.",
+  "Check it answers what the question asks: the statistic, object and units.",
+  "Check the execution status and source integrity: did the author code run, and were any author files changed?",
+  "Record your decision, your reason, and the next step if any.",
+];
+const STUDY_SUPPORT = [
+  ["supported", "Supported"],
+  ["not_supported", "Not supported"],
+  ["uncertain", "Uncertain"],
+];
+
+function claimText(value: any) {
+  if (value == null) return "No answer";
+  return Array.isArray(value) ? value.join(", ") : String(value);
+}
+
+function strip(status: Data) {
+  const ex = status.original_execution,
+    inputs = status.author_inputs;
+  return [
+    {
+      key: "answer",
+      title: "Answer",
+      value: status.answer.state === "present" ? "Present" : "Absent",
+      note:
+        status.answer.state === "present"
+          ? `${status.answer.cited_outputs} cited output${status.answer.cited_outputs === 1 ? "" : "s"}`
+          : "No answer submitted",
+      tone: status.answer.state === "present" ? "ok" : "warn",
+      tab: "results",
+      panel: "study-evidence",
+    },
+    {
+      key: "original_execution",
+      title: "Original execution",
+      value:
+        ex.state === "succeeded"
+          ? "Succeeded"
+          : ex.state === "failed"
+            ? "Failed"
+            : ex.state === "mixed"
+              ? "Some failed"
+              : "Not recorded",
+      note:
+        ex.state === "not_recorded"
+          ? "No controlled execution ledger"
+          : `${ex.succeeded} succeeded · ${ex.failed} failed`,
+      tone: ex.state === "succeeded" ? "ok" : ex.state === "not_recorded" ? "neutral" : "warn",
+      tab: "execution",
+      panel: "study-tab-execution",
+    },
+    {
+      key: "author_inputs",
+      title: "Author inputs",
+      value:
+        inputs.state === "unchanged"
+          ? "Unchanged"
+          : inputs.state === "changed"
+            ? `Changed (${inputs.changed})`
+            : "Not audited",
+      note:
+        inputs.state === "not_audited"
+          ? "No source audit"
+          : `${inputs.changed} of ${inputs.checked} files changed or missing`,
+      tone: inputs.state === "unchanged" ? "ok" : inputs.state === "changed" ? "warn" : "neutral",
+      tab: "source",
+      panel: "study-tab-source",
+    },
+    {
+      key: "blocker",
+      title: "Blocker",
+      value: status.blocker.state === "present" ? "Present" : "Absent",
+      note: status.blocker.state === "present" ? "Blocker recorded" : "No blocker recorded",
+      tone: status.blocker.state === "present" ? "warn" : "ok",
+      tab: "results",
+      panel: status.blocker.state === "present" ? "study-blocker" : "study-question",
+    },
+  ];
+}
+
+function StudyHeader({
+  data,
+  study,
+  showPanel,
+  openCited,
+}: {
+  data: Data;
+  study: StudyContext;
+  showPanel: (tab: string, panel: string) => void;
+  openCited: (index?: number) => void;
+}) {
+  const s = study.detail;
+  const hasCited = Boolean(s.cited_evidence?.length);
+  return (
+    <div className="study-header">
+      <div className="eyebrow">
+        {study.position.toUpperCase()}
+        {study.info.warmup && " · PRACTICE CASE"}
+        {study.info.optional && " · OPTIONAL CASE"}
+      </div>
+      <h1>{data.manifest.title}</h1>
+      <div className="study-claim panel" id="study-question">
+        <div>
+          <span className="study-claim-label">Question</span>
+          <p>{s.question}</p>
+        </div>
+        <div>
+          <span className="study-claim-label">Claimed answer</span>
+          <p className={"study-claim-value" + (s.claimed_value == null ? " none" : "")}>
+            {claimText(s.claimed_value)}
+          </p>
+        </div>
+      </div>
+      <div className="study-strip" aria-label="Status overview">
+        {strip(s.status).map((f) => (
+          <button
+            key={f.key}
+            className={"study-fact " + f.tone}
+            onClick={() => showPanel(f.tab, f.panel)}
+            title="Open the related view"
+          >
+            <span>{f.title}</span>
+            <b>{f.value}</b>
+            <small>{f.note}</small>
+          </button>
+        ))}
+      </div>
+      <section className="panel study-checklist">
+        <div className="panel-heading">
+          <h2>
+            <ListChecks size={18} />
+            Review checklist
+          </h2>
+          <span className="muted">The same steps for every case</span>
+        </div>
+        <ol>
+          <li>
+            <span>{STUDY_STEPS[0]}</span>
+            <span className="study-links">
+              <button
+                className="button small"
+                disabled={!hasCited}
+                onClick={() => {
+                  study.log("checklist_step", { step: 1 });
+                  openCited(0);
+                }}
+              >
+                <FileText size={14} />
+                {hasCited ? "Open cited output" : "No output is cited"}
+              </button>
+              <button
+                className="button small"
+                onClick={() => {
+                  study.log("checklist_step", { step: 1, target: "inspector" });
+                  showPanel("results", "study-evidence");
+                }}
+              >
+                Evidence inspector
+              </button>
+            </span>
+          </li>
+          <li>
+            <span>{STUDY_STEPS[1]}</span>
+            <span className="study-links">
+              <button
+                className="button small"
+                onClick={() => {
+                  study.log("checklist_step", { step: 2 });
+                  showPanel("results", "study-question");
+                }}
+              >
+                Question and claimed answer
+              </button>
+            </span>
+          </li>
+          <li>
+            <span>{STUDY_STEPS[2]}</span>
+            <span className="study-links">
+              {[
+                ["execution", "Execution", "study-tab-execution"],
+                ["source", "Source integrity", "study-tab-source"],
+                ["trace", "Full trace", "study-tab-trace"],
+              ].map(([tab, title, panel]) => (
+                <button
+                  key={tab}
+                  className="button small"
+                  onClick={() => {
+                    study.log("checklist_step", { step: 3, target: tab });
+                    showPanel(tab, panel);
+                  }}
+                >
+                  {title}
+                </button>
+              ))}
+            </span>
+          </li>
+          <li>
+            <span>{STUDY_STEPS[3]}</span>
+            <span className="study-links">
+              <button
+                className="button small"
+                onClick={() => {
+                  study.log("checklist_step", { step: 4 });
+                  showPanel("results", "study-decision");
+                }}
+              >
+                Decision form
+              </button>
+            </span>
+          </li>
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+// Decision drafts survive tab switches (the form unmounts) and page reloads (sessionStorage,
+// when available) until the case is submitted.
+const STUDY_DRAFTS = new Map<string, Data>();
+function loadDraft(key: string): Data {
+  if (STUDY_DRAFTS.has(key)) return STUDY_DRAFTS.get(key) as Data;
+  try {
+    return JSON.parse(window.sessionStorage.getItem(key) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+function saveDraft(key: string, value: Data | null) {
+  if (value) STUDY_DRAFTS.set(key, value);
+  else STUDY_DRAFTS.delete(key);
+  try {
+    if (value) window.sessionStorage.setItem(key, JSON.stringify(value));
+    else window.sessionStorage.removeItem(key);
+  } catch {}
+}
+
+function StudyDecision({ study, onError }: { study: StudyContext; onError: (s: string) => void }) {
+  const draftKey = `reproscout-study-draft:${study.participant}:${study.info.case}`;
+  const draft = loadDraft(draftKey);
+  const [numeric, setNumeric] = useState<string>(draft.numeric || ""),
+    [execution, setExecution] = useState<string>(draft.execution || ""),
+    [reasoning, setReasoning] = useState<string>(draft.reasoning || ""),
+    [nextStep, setNextStep] = useState<string>(draft.nextStep || ""),
+    [saving, setSaving] = useState(false);
+  useEffect(() => {
+    saveDraft(draftKey, { numeric, execution, reasoning, nextStep });
+  }, [draftKey, numeric, execution, reasoning, nextStep]);
+  async function save() {
+    setSaving(true);
+    try {
+      const result = await api("/study/decision", {
+        session: study.session,
+        case: study.info.case,
+        numeric_support: numeric,
+        execution_support: execution,
+        reasoning,
+        next_step: nextStep,
+      });
+      saveDraft(draftKey, null);
+      study.onSubmitted(result.next_case);
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const choice = (name: string, value: string, set: (v: string) => void, options = STUDY_SUPPORT) => (
+    <div className="study-choice" role="radiogroup">
+      {options.map(([id, title]) => (
+        <label key={id} className={value === id ? "selected" : ""}>
+          <input type="radio" name={name} value={id} checked={value === id} onChange={() => set(id)} />
+          {title}
+        </label>
+      ))}
+    </div>
+  );
+  return (
+    <section className="panel review-form" id="study-decision">
+      <div className="panel-heading">
+        <h2>Your decision</h2>
+        <FileSearch size={18} />
+      </div>
+      <div className="field">
+        (a) Is the claimed value supported by the cited output?
+        {choice("numeric", numeric, setNumeric, [
+          ...STUDY_SUPPORT,
+          ["no_claimed_value", "Not applicable — no claimed value"],
+        ])}
+      </div>
+      <div className="field">
+        (b) Is this a run of the supplied, unmodified author code and data?
+        {choice("execution", execution, setExecution)}
+      </div>
+      <label className="field">
+        Reasoning (required)
+        <textarea
+          placeholder="What did you check, and why do you reach this decision?"
+          value={reasoning}
+          onChange={(e) => setReasoning(e.target.value)}
+          rows={4}
+        />
+      </label>
+      <label className="field">
+        Next step, if any
+        <textarea
+          placeholder="What should happen next? Leave blank if nothing."
+          value={nextStep}
+          onChange={(e) => setNextStep(e.target.value)}
+          rows={2}
+        />
+      </label>
+      <p className="fine-print">
+        A valid citation does not establish semantic support. Answers are saved only to the study
+        log on the facilitator's computer that runs ReproScout.
+      </p>
+      <div className="study-actions">
+        <button
+          className="button primary"
+          disabled={saving || !numeric || !execution || !reasoning.trim()}
+          onClick={save}
+        >
+          {saving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}
+          Save and continue
+        </button>
+        {study.info.optional && (
+          <button className="button" onClick={study.onSkip}>
+            Skip this optional case
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function StudyApp({ boot }: { boot: Data }) {
+  const cases: Data[] = boot.study.cases;
+  const [participant, setParticipant] = useState(""),
+    [session, setSession] = useState(""),
+    [index, setIndex] = useState<number | null>(null),
+    [finished, setFinished] = useState(false),
+    [detail, setDetail] = useState<Data | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [completed, setCompleted] = useState<string[]>([]),
+    [resumed, setResumed] = useState(false);
+  const current = index === null ? null : cases[index];
+  function log(event: string, extra: Data = {}, caseId = current?.case ?? null) {
+    if (!session) return;
+    api("/study/event", { session, case: caseId, event, detail: extra }).catch(() => {});
+  }
+  useEffect(() => {
+    if (!current || !session) return;
+    setDetail(null);
+    setError("");
+    window.scrollTo(0, 0);
+    api("/study/event", { session, case: current.case, event: "case_start", detail: {} }).catch(() => {});
+    api("/runs/" + current.run_id)
+      .then(setDetail)
+      .catch((e) => setError((e as Error).message));
+  }, [index, session]);
+  async function begin() {
+    setBusy(true);
+    setError("");
+    try {
+      const code = participant.trim();
+      const result = await api("/study/session", { participant: code });
+      setParticipant(code);
+      setSession(result.session);
+      setCompleted(result.completed || []);
+      setResumed(Boolean(result.resumed));
+      await api("/study/event", { session: result.session, case: null, event: "start_page", detail: {} });
+      // A returning participant continues at the first case without a recorded decision.
+      const at = cases.findIndex((c) => !(result.completed || []).includes(c.case));
+      if (at < 0) {
+        setFinished(true);
+        setIndex(null);
+      } else setIndex(at);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function finish() {
+    log("finish", {}, null);
+    setFinished(true);
+    setIndex(null);
+  }
+  function advance(next: string | null, submitted?: string) {
+    const done = submitted ? [...completed, submitted] : completed;
+    if (submitted) setCompleted(done);
+    setResumed(false);
+    const from = cases.findIndex((c) => c.case === next);
+    const at = from < 0 ? -1 : cases.findIndex((c, i) => i >= from && !done.includes(c.case));
+    if (at < 0) finish();
+    else setIndex(at);
+  }
+  return (
+    <div className="study-shell">
+      <header className="study-topbar">
+        <span className="brand-icon">
+          <FlaskConical size={19} />
+        </span>
+        <b>ReproScout · Review study</b>
+        {session && (
+          <div className="study-progress">
+            {cases.map((c, i) => (
+              <span
+                key={c.case}
+                className={(i === index ? "current " : "") + (completed.includes(c.case) || finished ? "done" : "")}
+              >
+                {c.label}
+              </span>
+            ))}
+            <small>Participant {participant}</small>
+          </div>
+        )}
+      </header>
+      <main className="study-main">
+        {error && (
+          <div className="callout warning">
+            <TriangleAlert />
+            <div>
+              <b>Something went wrong</b>
+              <p>{error}</p>
+            </div>
+          </div>
+        )}
+        {!session && !finished && (
+          <section className="study-start">
+            <h1>Review study</h1>
+            <p className="study-lead">Thank you for helping. This session tests the product, not you. "Uncertain" is a valid answer.</p>
+            <section className="panel padded">
+              <h2>Your role and task</h2>
+              <p>{STUDY_TASK}</p>
+              <p>
+                You will review {cases.length} cases, one at a time. Each case shows one question and the
+                answer the agent claimed (or that it gave no answer). For each case you give two
+                separate answers: (a) is the claimed value supported by the cited output, and (b) is
+                it a run of the supplied, unmodified author code and data. Then give your reason and
+                any next step.
+              </p>
+            </section>
+            <section className="panel padded">
+              <h2>Review checklist (the same for every case)</h2>
+              <ol className="study-steps">
+                {STUDY_STEPS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </section>
+            <section className="panel padded">
+              <h2>Before you start</h2>
+              <p>
+                <b>Consent.</b> Participation is voluntary and you can stop at any time. Your
+                answers and which parts of the report you open are saved to a study log on the
+                facilitator's computer that runs ReproScout, under a participant code, never your
+                name. The log is not sent to any other service.
+              </p>
+              <p>
+                <b>Think aloud.</b> Please say what you are looking at and what you are thinking as
+                you go. The facilitator cannot help you find things or explain the report; use only
+                what the product shows.
+              </p>
+              <label className="field study-participant">
+                Participant code (given by the facilitator, for example P2)
+                <input
+                  value={participant}
+                  onChange={(e) => setParticipant(e.target.value)}
+                  placeholder="P2"
+                  autoComplete="off"
+                />
+              </label>
+              <button className="button primary" disabled={busy || !participant.trim()} onClick={begin}>
+                <ChevronRight size={16} />I agree, start the review
+              </button>
+              <p className="fine-print">
+                If the page was closed or reloaded, enter the same code: the review continues at the
+                first case without a saved decision. Saved decisions are kept and cannot be changed.
+              </p>
+            </section>
+          </section>
+        )}
+        {finished && (
+          <section className="study-start">
+            <h1>Thank you</h1>
+            <p className="study-lead">All cases are done. Please tell the facilitator you have finished.</p>
+          </section>
+        )}
+        {current && session && !detail && !error && (
+          <Empty title="Loading case">Opening {current.label}.</Empty>
+        )}
+        {current && session && resumed && (
+          <div className="callout">
+            <CircleHelp />
+            <div>
+              <b>Continuing your review</b>
+              <p>
+                {completed.length} case{completed.length === 1 ? "" : "s"} already saved. Continuing
+                at {current.label}.
+              </p>
+            </div>
+          </div>
+        )}
+        {current && session && detail && (
+          <RunDetail
+            key={current.case}
+            data={detail}
+            onChange={async () => {}}
+            onError={setError}
+            onNotice={() => {}}
+            study={{
+              info: current,
+              detail: detail.study,
+              position: `${current.label} of ${cases.length}`,
+              session,
+              log,
+              participant,
+              onSubmitted: (next) => advance(next, current.case),
+              onSkip: () => {
+                log("panel_open", { panel: "skip_optional" });
+                advance(index !== null && index + 1 < cases.length ? cases[index + 1].case : null);
+              },
+            }}
+          />
+        )}
+      </main>
+    </div>
   );
 }
 
