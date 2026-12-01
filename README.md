@@ -2,9 +2,9 @@
 
 **An independent MIT 1.125 project by Weibing Wang.** I developed ReproScout to help researchers run original scientific code, inspect evidence behind candidate answers, record attributed reviews, and export portable reports.
 
-**[Watch the 4:26 product demonstration](https://youtu.be/FWAhCytPl-0)** · **[Explore the evidence website](https://wuhubing.github.io/reproscout/)** · **[First-delivery guide](docs/first-delivery.md)**
+**[Watch the final video (3:47)](https://youtu.be/3fkJ3YcN-SU)** · **[Explore the evidence website](https://wuhubing.github.io/reproscout/)** · [Midpoint demonstration (4:26)](https://youtu.be/FWAhCytPl-0) · [First-delivery guide](docs/first-delivery.md)
 
-The video shows prepared-project import, bounded execution, evidence inspection, source integrity, assistant-attributed reviews, and offline report export. The website is a read-only evidence archive; the authenticated execution app has been verified on the development host.
+The final video covers the problem, the architecture, three key code paths, a completed and a blocked run, and results; its script and sources are in [docs/final-video-script.md](docs/final-video-script.md). The midpoint video shows prepared-project import, bounded execution, evidence inspection, source integrity, assistant-attributed reviews, and offline report export. The website is a read-only evidence archive; the authenticated execution app has been verified on the development host.
 
 **GitHub Actions investigation:** [Feasibility, official limits, and a successful real Docker acceptance run](docs/github-actions-feasibility.md). Suitable for repository CI; not wired as the public application compute backend.
 

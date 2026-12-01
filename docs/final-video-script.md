@@ -1,3 +1,5 @@
+Published video: https://youtu.be/3fkJ3YcN-SU (3:47, narration by an authorized AI clone of the author's voice).
+
 # Final presentation video: script fitted to the instructor template (final cut v4, 3:47)
 
 **Status: wording approved by the author; v3 applies the author-approved cuts (see "Cuts applied in
