@@ -12,6 +12,8 @@ This acceptance walkthrough used a new, unchanged upstream scientific example ou
 - Four inventoried inputs: unchanged scientific source, its upstream license, and two clearly labeled preparation documents. The inventory does not separately hash every installed library or library-packaged dataset.
 - No reference answers or lesson were supplied to the execution model. The acceptance coordinator viewed public example documentation; this is not a blind evaluation.
 
+To package a different project, see [Bring your own project](bring-your-own-project.md) (`scripts/make_project_bundle.py`).
+
 Rebuild the portable example with `uv run python scripts/prepare_external_example.py --output /tmp/reproscout-example`. The script verifies the complete result against the frozen manifest. Alternatively download `deliverables/sklearn-diabetes-ols-102.zip` and import it from Projects in the local app. The pinned container must already be available locally; importing a ZIP does not download an image or automatically adapt an arbitrary repository.
 
 ## First-use issue and fix
