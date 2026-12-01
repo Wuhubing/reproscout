@@ -16,7 +16,10 @@ from narrate import Api, transcribe, wer  # noqa: E402
 
 script, wav_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 api = Api(os.environ["QWEN_API_KEY"])
-res = {"note": "ASR of the audio as it is in the video (pauses tightened, atempo from assemble.py TEMPO)", "sections": {}}
+res = {
+    "note": "ASR of the audio as it is in the video (pauses tightened, atempo from assemble.py TEMPO)",
+    "sections": {},
+}
 with tempfile.TemporaryDirectory() as td:
     for s in json.loads(script.read_text())["sections"]:
         tmp = Path(td) / f"{s['id']}.wav"

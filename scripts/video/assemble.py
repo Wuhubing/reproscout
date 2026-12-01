@@ -56,6 +56,7 @@ def mapper(segs):
                 return o + (t - a)
         a, b, o = segs[-1]
         return o + (b - a)
+
     return f
 
 
@@ -68,8 +69,26 @@ for s in script:
     if TEMPO != 1:
         fast = W / f"narration/tempo/{sid}.wav"
         fast.parent.mkdir(exist_ok=True)
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af", f"atempo={TEMPO}",
-                        "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(fast)], check=True)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                str(src),
+                "-af",
+                f"atempo={TEMPO}",
+                "-ar",
+                "24000",
+                "-ac",
+                "1",
+                "-c:a",
+                "pcm_s16le",
+                str(fast),
+            ],
+            check=True,
+        )
         src = fast
     wav, sr = sf.read(src, dtype="float32")
     dur = len(wav) / sr
@@ -77,7 +96,7 @@ for s in script:
     asr = json.loads((W / "narration" / chosen.replace(".wav", ".asr.json")).read_text())
     sent = asr["sentence"] if isinstance(asr["sentence"], list) else [asr["sentence"]]
     f0 = mapper(json.loads((W / f"narration/tight/{sid}.map.json").read_text()))
-    f = (lambda g: (lambda x: g(x) / TEMPO))(f0)
+    f = (lambda g: lambda x: g(x) / TEMPO)(f0)
     # merge sub-word pieces into words (a " " piece separates words)
     words, cur = [], None
     for piece in [w for x in sent for w in x["words"]]:
@@ -88,7 +107,11 @@ for s in script:
             cur = None
         if txt.strip():
             if cur is None:
-                cur = {"text": txt.strip(), "b": piece["begin_time"] / 1000, "e": piece["end_time"] / 1000}
+                cur = {
+                    "text": txt.strip(),
+                    "b": piece["begin_time"] / 1000,
+                    "e": piece["end_time"] / 1000,
+                }
             else:
                 cur["text"] += txt.strip()
                 cur["e"] = piece["end_time"] / 1000
@@ -99,8 +122,16 @@ for s in script:
     for w in words:
         for tok in norm(w["text"]):
             tokens.append((tok, t + f(w["b"]), t + f(w["e"])))
-    sections.append({"id": sid, "slide": s["slide"], "start": t, "end": t + dur, "text": s["text"],
-                     "tokens": tokens})
+    sections.append(
+        {
+            "id": sid,
+            "slide": s["slide"],
+            "start": t,
+            "end": t + dur,
+            "text": s["text"],
+            "tokens": tokens,
+        }
+    )
     audio.append(wav)
     t += dur
     gap = EXTRA_GAP.get(sid, GAP)
@@ -116,8 +147,10 @@ def cue(sid, phrase, which="b"):
     toks = [x[0] for x in S[sid]["tokens"]]
     want = norm(phrase)
     for i in range(len(toks) - len(want) + 1):
-        if toks[i:i + len(want)] == want:
-            return S[sid]["tokens"][i][1] if which == "b" else S[sid]["tokens"][i + len(want) - 1][2]
+        if toks[i : i + len(want)] == want:
+            return (
+                S[sid]["tokens"][i][1] if which == "b" else S[sid]["tokens"][i + len(want) - 1][2]
+            )
     raise SystemExit(f"cue not found in {sid}: {phrase!r}")
 
 
@@ -208,7 +241,9 @@ for s in sections:
         if not idxs:
             raise SystemExit(f"caption not aligned: {c}")
         b, e = s["tokens"][min(idxs)][1], s["tokens"][max(idxs)][2]
-        captions.append({"text": c, "lines": balanced(c), "start": b - 0.08, "end": e + 0.3, "section": s["id"]})
+        captions.append(
+            {"text": c, "lines": balanced(c), "start": b - 0.08, "end": e + 0.3, "section": s["id"]}
+        )
 for a, b in zip(captions, captions[1:]):
     a["end"] = min(a["end"], b["start"] - 0.04)
 for c in captions:
@@ -223,7 +258,10 @@ def load_clip(name):
     return {"dir": d, "frames": frames, "times": [f["t"] for f in frames], "beats": beats}
 
 
-CLIPS = {n: load_clip(n) for n in ("completed-app", "completed-offline", "blocked-app", "blocked-offline", "study")}
+CLIPS = {
+    n: load_clip(n)
+    for n in ("completed-app", "completed-offline", "blocked-app", "blocked-offline", "study")
+}
 
 
 def clip_frame(name, ct):
@@ -249,7 +287,9 @@ def track(name, a, b, beats):
     c = CLIPS[name]
     segs, cur_out, cur_ct = [], a, None
     for bn, out_settled in beats:
-        if bn.startswith("@"):  # jump to a clip time with no motion (e.g. a highlight drawn after a beat)
+        if bn.startswith(
+            "@"
+        ):  # jump to a clip time with no motion (e.g. a highlight drawn after a beat)
             bt = {"start": float(bn[1:]), "settled": float(bn[1:])}
         else:
             bt = c["beats"][bn]
@@ -286,7 +326,15 @@ for i, s in enumerate(sections):
 bounds.append(TOTAL)
 B = {s["id"]: (bounds[i], bounds[i + 1]) for i, s in enumerate(sections)}
 
-for sid in ("01-intro", "02-pitch-v4", "03-tech-v4", "04-code1", "05-code2", "06-code3", "10-close-v4"):
+for sid in (
+    "01-intro",
+    "02-pitch-v4",
+    "03-tech-v4",
+    "04-code1",
+    "05-code2",
+    "06-code3",
+    "10-close-v4",
+):
     slide(sec[sid]["slide"], *B[sid])
 
 # Demo 1: slide 7, then the completed run in the web app, then its offline report
@@ -294,37 +342,62 @@ a, b = B["07-demo1"]
 t_app = cue("07-demo1", "asked for") - 0.25
 slide(7, a, t_app)
 t_off = cue("07-demo1", "and the whole report") - 0.15
-track("completed-app", t_app, t_off, [
-    ("open", None),
-    ("q2", cue("07-demo1", "answers twenty five forty eight") + 0.25),
-    ("line3", cue("07-demo1", "one click opens") + 0.7),
-    ("source-tab", cue("07-demo1", "the source audit") + 0.2),
-    ("source-unchanged", cue("07-demo1", "four input files") + 0.3),
-])
-track("completed-offline", t_off, b, [
-    ("report-top", None),
-    ("scroll-q2", t_off + 1.9),
-    ("q2-row", None),
-    ("stdout-line3", b - 0.6),
-])
+track(
+    "completed-app",
+    t_app,
+    t_off,
+    [
+        ("open", None),
+        ("q2", cue("07-demo1", "answers twenty five forty eight") + 0.25),
+        ("line3", cue("07-demo1", "one click opens") + 0.7),
+        ("source-tab", cue("07-demo1", "the source audit") + 0.2),
+        ("source-unchanged", cue("07-demo1", "four input files") + 0.3),
+    ],
+)
+track(
+    "completed-offline",
+    t_off,
+    b,
+    [
+        ("report-top", None),
+        ("scroll-q2", t_off + 1.9),
+        ("q2-row", None),
+        ("stdout-line3", b - 0.6),
+    ],
+)
 
 # Demo 2: blocked run in the web app, the cited stderr line in its offline report, slide 8
 a, b = B["08-demo2-v4"]
 t_err = cue("08-demo2-v4", "points to the exact") - 0.45
 t_next = cue("08-demo2-v4", "suggests the next") - 0.05
 t_s8 = cue("08-demo2-v4", "to show it works") - 0.25
-track("blocked-app", a, t_err, [
-    ("open", None),
-    ("blocker", cue("08-demo2-v4", "gets stuck") + 0.5),
-    ("scroll-inspector", None),
-    ("partial-stdout", cue("08-demo2-v4", "scout keeps") + 0.1),
-    ("@11.45", None),  # same view with the "not found; downloading" line outlined
-])
-track("blocked-offline", t_err, t_next, [
-    ("report-top", None),
-    ("stderr-line43", cue("08-demo2-v4", "exact error") + 0.2),
-])
-track("blocked-app", t_next, t_s8, [("next-action", cue("08-demo2-v4", "suggests the next step", "e") + 0.4)])
+track(
+    "blocked-app",
+    a,
+    t_err,
+    [
+        ("open", None),
+        ("blocker", cue("08-demo2-v4", "gets stuck") + 0.5),
+        ("scroll-inspector", None),
+        ("partial-stdout", cue("08-demo2-v4", "scout keeps") + 0.1),
+        ("@11.45", None),  # same view with the "not found; downloading" line outlined
+    ],
+)
+track(
+    "blocked-offline",
+    t_err,
+    t_next,
+    [
+        ("report-top", None),
+        ("stderr-line43", cue("08-demo2-v4", "exact error") + 0.2),
+    ],
+)
+track(
+    "blocked-app",
+    t_next,
+    t_s8,
+    [("next-action", cue("08-demo2-v4", "suggests the next step", "e") + 0.4)],
+)
 slide(8, t_s8, b)
 
 # Results: slide 9, the guided review mode under its sentence, slide 9 again
@@ -332,12 +405,17 @@ a, b = B["09-results-v4"]
 t_study = cue("09-results-v4", "two participants") - 0.25
 t_back = cue("09-results-v4", "but one answer") - 0.2
 slide(9, a, t_study)
-track("study", t_study, t_back, [
-    ("start-page", None),
-    ("checklist", t_study + 1.9),
-    ("case-1", cue("09-results-v4", "the automatic scorer") + 0.1),
-    ("status-strip", None),
-])
+track(
+    "study",
+    t_study,
+    t_back,
+    [
+        ("start-page", None),
+        ("checklist", t_study + 1.9),
+        ("case-1", cue("09-results-v4", "the automatic scorer") + 0.1),
+        ("status-strip", None),
+    ],
+)
 slide(9, t_back, b)
 
 visual.sort(key=lambda v: v[0])
@@ -409,18 +487,69 @@ with open(W / "frames.ffconcat", "w") as f:
 
 # ------------------------------------------------------------------ audio loudness + mux
 raw = W / "narration-full-raw.wav"
-meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af",
-                       "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
-                      capture_output=True, text=True).stderr
-m = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
-ln = (f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
-      f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+meas = subprocess.run(
+    [
+        "ffmpeg",
+        "-hide_banner",
+        "-i",
+        str(raw),
+        "-af",
+        "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
+        "-f",
+        "null",
+        "-",
+    ],
+    capture_output=True,
+    text=True,
+).stderr
+m = json.loads(meas[meas.rindex("{") : meas.rindex("}") + 1])
+ln = (
+    f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+    f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
+)
 out = W / "reproscout-final-v4.mp4"
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(W / "frames.ffconcat"),
-                "-i", str(raw), "-filter_complex", f"[0:v]fps={FPS},format=yuv420p[v];[1:a]{ln},aresample=48000[a]",
-                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-                "-tune", "stillimage", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
-                "-t", f"{TOTAL:.3f}", "-movflags", "+faststart", str(out)], check=True)
+subprocess.run(
+    [
+        "ffmpeg",
+        "-y",
+        "-v",
+        "error",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        str(W / "frames.ffconcat"),
+        "-i",
+        str(raw),
+        "-filter_complex",
+        f"[0:v]fps={FPS},format=yuv420p[v];[1:a]{ln},aresample=48000[a]",
+        "-map",
+        "[v]",
+        "-map",
+        "[a]",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "18",
+        "-tune",
+        "stillimage",
+        "-r",
+        str(FPS),
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-t",
+        f"{TOTAL:.3f}",
+        "-movflags",
+        "+faststart",
+        str(out),
+    ],
+    check=True,
+)
 
 
 # ------------------------------------------------------------------ SRT + timeline
@@ -434,13 +563,39 @@ with open(W / "reproscout-final-v4.srt", "w") as f:
     for i, c in enumerate(captions, 1):
         f.write(f"{i}\n{ts(c['start'])} --> {ts(c['end'])}\n" + "\n".join(c["lines"]) + "\n\n")
 
-(W / "timeline.json").write_text(json.dumps({
-    "total": TOTAL, "fps": FPS,
-    "sections": [{"id": s["id"], "slide": s["slide"], "audio_start": round(s["start"], 3),
-                  "audio_end": round(s["end"], 3), "span": [round(x, 3) for x in B[s["id"]]]} for s in sections],
-    "visual": [{"start": round(v[0], 3), "end": round(v[1], 3), "kind": v[2],
-                "what": v[3] if v[2] == "slide" else v[3][0],
-                "clip_time": None if v[2] == "slide" else [round(v[3][2], 3), round(v[3][3], 3)]} for v in visual],
-    "captions": captions, "seen": sorted([list(x) for x in seen]),
-    "loudnorm_first_pass": m}, indent=1, default=str))
+(W / "timeline.json").write_text(
+    json.dumps(
+        {
+            "total": TOTAL,
+            "fps": FPS,
+            "sections": [
+                {
+                    "id": s["id"],
+                    "slide": s["slide"],
+                    "audio_start": round(s["start"], 3),
+                    "audio_end": round(s["end"], 3),
+                    "span": [round(x, 3) for x in B[s["id"]]],
+                }
+                for s in sections
+            ],
+            "visual": [
+                {
+                    "start": round(v[0], 3),
+                    "end": round(v[1], 3),
+                    "kind": v[2],
+                    "what": v[3] if v[2] == "slide" else v[3][0],
+                    "clip_time": None
+                    if v[2] == "slide"
+                    else [round(v[3][2], 3), round(v[3][3], 3)],
+                }
+                for v in visual
+            ],
+            "captions": captions,
+            "seen": sorted([list(x) for x in seen]),
+            "loudnorm_first_pass": m,
+        },
+        indent=1,
+        default=str,
+    )
+)
 print("total", TOTAL, "frames", n_frames, "unique images", len(cache), "captions", len(captions))

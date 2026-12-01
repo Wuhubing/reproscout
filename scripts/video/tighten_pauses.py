@@ -22,7 +22,9 @@ def main():
     ap.add_argument("--keep", type=float, default=0.40)
     ap.add_argument("--edge", type=float, default=0.08)
     ap.add_argument("--db", type=float, default=-40.0)
-    ap.add_argument("--map", help="write kept segments [in_start, in_end, out_start] (seconds) as JSON")
+    ap.add_argument(
+        "--map", help="write kept segments [in_start, in_end, out_start] (seconds) as JSON"
+    )
     a = ap.parse_args()
     x, sr = sf.read(a.inp, dtype="float32")
     if x.ndim > 1:
@@ -52,18 +54,18 @@ def main():
             pos = max(0, e - edge)
             continue
         if e >= n * win - win:  # trailing silence
-            pieces.append(x[pos:s + edge])
+            pieces.append(x[pos : s + edge])
             kept.append((pos, s + edge))
             pos = len(x)
             break
         if (e - s) / sr >= a.min:
-            seg = x[pos:s + keep_half].copy()
+            seg = x[pos : s + keep_half].copy()
             seg[-fade:] *= np.linspace(1, 0, fade)
             pieces.append(seg)
             kept.append((pos, s + keep_half))
             pos = e - keep_half
-            nxt = x[pos:pos + fade].copy()
-            x[pos:pos + fade] = nxt * np.linspace(0, 1, fade)
+            nxt = x[pos : pos + fade].copy()
+            x[pos : pos + fade] = nxt * np.linspace(0, 1, fade)
             cuts += 1
     if pos < len(x):
         pieces.append(x[pos:])
@@ -77,7 +79,16 @@ def main():
             out_pos += e0 - s0
         with open(a.map, "w") as f:
             json.dump(segs, f)
-    print(json.dumps({"in": a.inp, "in_s": round(len(x) / sr, 2), "out_s": round(len(y) / sr, 2), "pauses_shortened": cuts}))
+    print(
+        json.dumps(
+            {
+                "in": a.inp,
+                "in_s": round(len(x) / sr, 2),
+                "out_s": round(len(y) / sr, 2),
+                "pauses_shortened": cuts,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
