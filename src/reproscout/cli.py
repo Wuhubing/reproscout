@@ -319,6 +319,8 @@ def main() -> None:
     serve = sub.add_parser("serve")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--key-file", type=Path)
+    serve.add_argument("--study", type=Path, help="Built review-study workspace (study mode)")
+    serve.add_argument("--study-log", type=Path, help="Log directory under private/")
     run = sub.add_parser("run")
     run.add_argument("--key-file", type=Path)
     run.add_argument("--manifest", type=Path)
@@ -344,7 +346,7 @@ def main() -> None:
     if args.command == "serve":
         from .web import serve
 
-        serve(root, args.port, args.key_file)
+        serve(root, args.port, args.key_file, args.study, args.study_log)
     elif args.command == "lessons":
         from .lessons import change, propose
 

@@ -245,6 +245,7 @@ def row(**fields):
         "found_evidence": "Y",
         "decision": "accept",
         "reason": "cited line",
+        "hints_given": "0",
     }
     return {**base, **fields}
 
@@ -375,6 +376,31 @@ def test_substantive_help_is_excluded_from_unaided_subset(tmp_path):
     doc = summary.markdown(result)
     assert "Main (non-warm-up) cases" in doc and "Unaided subset" in doc
     assert "zero substantive hints" in doc and hint in doc
+
+
+def test_blank_assistance_is_unknown_not_unaided(tmp_path):
+    result = run(
+        tmp_path,
+        [
+            row(case="case-3", facilitator_judgement="Y"),
+            row(participant="P2", case="case-3", facilitator_judgement="Y", hints_given=""),
+            row(
+                participant="P3",
+                case="case-3",
+                facilitator_judgement="Y",
+                hints_given="1",
+                hint_text="look again at the table",
+            ),
+        ],
+    )
+    main, unaided = result["main_totals"], result["unaided_subset_totals"]
+    assert main["assistance"] == {"aided": 1, "unaided": 1, "unknown": 1}
+    assert unaided["rows"] == 1
+    assert "1 row(s) with substantive help" in result["scope"]
+    assert "1 row(s) without an assistance record" in result["scope"]
+    assert "no guidance" not in result["scope"]
+    with pytest.raises(summary.LogError, match="record hints_given"):
+        run(tmp_path, [row(case="case-1", hints_given="", hint_text="move-on prompt")])
 
 
 def test_hint_entries_must_match_count(tmp_path):
