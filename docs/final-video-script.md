@@ -35,10 +35,10 @@ acceptance scene all describe the same recorded attempt. Open them offline: unzi
 | 3 | Walkthrough: a completed run | 0:45–1:45 | 142 | 61 |
 | 4 | A blocked run with partial evidence | 1:45–2:33 | 111 | 48 |
 | 5 | End-to-end acceptance | 2:33–3:32 | 137 | 59 |
-| 6 | Independent reviewer study | 3:32–4:12 | 94 | 40 |
-| 7 | Scope and limits | 4:12–4:33 | 48 | 21 |
-| 8 | Close | 4:33–4:51 | 42 | 18 |
-| | **Total** | **≈ 4:51 (≈ 4:54 with the 3 s citation hold)** | **679** | **≈ 291** |
+| 6 | Independent reviewer study | 3:32–4:13 | 97 | 42 |
+| 7 | Scope and limits | 4:13–4:34 | 48 | 21 |
+| 8 | Close | 4:34–4:52 | 42 | 18 |
+| | **Total** | **≈ 4:52 (≈ 4:55 with the 3 s citation hold)** | **682** | **≈ 292** |
 
 Word counts exclude the source comments. Re-time against the recorded narration, including the
 3-second hold on the citation in Scene 3.
@@ -178,15 +178,16 @@ show"; [ACC-JSON]; [GH-JSON].*
 
 ---
 
-## Scene 6 — Independent reviewer study (3:32–4:12)
+## Scene 6 — Independent reviewer study (3:32–4:13)
 
-Numbers come from `reports/independent-review-study.json` (round `web-guided`, `main_totals`)
-and the interpretation from `docs/independent-review-study.md`. Only the two independent
-web-guided reviewers (W1, W2) are counted; the pilot is mentioned, not pooled.
+Numbers come from `reports/independent-review-study.json` (round `web-guided`, which holds only
+the first-exposure reviewer W2, `main_totals`) and the interpretation from
+`docs/independent-review-study.md`. W1 is the pilot participant repeating the cases
+(`repeat_participants`); mention it only as a repeat, never as a second independent reviewer.
 
 **Narration**
 
-> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then two reviewers who didn't build ReproScout each reviewed five cases, with no hints. <!-- JSON rounds.web-guided: participants 2, main_totals.hints_given 0 --> Both caught modified author code, and a regression coefficient cited as a median. <!-- per_case case-2 and case-4: judgement Y 2 of 2 --> Of eight main-case answers, I scored four Y, four partial, none N. <!-- main_totals.judgement Y 4 / partial 4 / N 0 --> Both stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3 and case-5: partial 2 of 2 --> With two reviewers, this is formative: it finds problems; it doesn't prove better review.
+> You also asked whether independent researchers can use these reports. A one-person pilot on static pages showed the task wasn't clear, so I built a guided study mode. <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)" --> Then a first-time reviewer did five cases, with no hints. <!-- JSON rounds.web-guided: participants 1, main_totals.hints_given 0 --> They caught modified author code and a coefficient cited as a median; I scored two main cases Y, two partial. <!-- per_case case-2, case-4 Y; main_totals.judgement Y 2 / partial 2 / N 0 --> They stalled on a blocked run's next step and on explaining a figure. <!-- per_case case-3, case-5 partial --> The pilot participant repeated the cases and did the same, but that's a repeat. <!-- repeat_participants.rounds.web-guided --> With one first-time reviewer, this is formative: it finds problems, nothing more.
 
 **On screen**
 
@@ -195,10 +196,11 @@ web-guided reviewers (W1, W2) are counted; the pilot is mentioned, not pooled.
 2. A case page with the status strip (answer present, original execution, author inputs
    unchanged/changed, blocker) and the checklist above the evidence. Use case-2, with the
    source-integrity panel showing the changed author file. (≈ 12 s.)
-3. The web-guided "Per case" table from `docs/independent-review-study.md`, highlighting the
-   case-2 and case-4 rows (Y 2 of 2) and the case-3 and case-5 rows (partial 2 of 2). (≈ 12 s.)
-4. Caption for the whole scene: "Formative study, n = 2 (plus a 1-person pilot). Author-facilitated
-   and author-scored. No comparison with an ordinary review workflow."
+3. The "web-guided, first exposure" per-case table from `docs/independent-review-study.md`,
+   highlighting the case-2 and case-4 rows (Y) and the case-3 and case-5 rows (partial). (≈ 12 s.)
+4. Caption for the whole scene: "Formative study: 1 first-time reviewer; the pilot participant's
+   repeat shown separately. Author-facilitated and author-scored. No comparison with an ordinary
+   review workflow."
 5. No participant names, faces, voices or session recordings.
 
 **Where to capture the study-mode screens** (facilitator host, which has the gitignored
@@ -219,7 +221,7 @@ submit any case. `--study-log` keeps the recording out of the real session logs.
 
 ---
 
-## Scene 7 — Scope and limits (4:12–4:33)
+## Scene 7 — Scope and limits (4:13–4:34)
 
 **Narration**
 
@@ -241,7 +243,7 @@ submit any case. `--study-log` keeps the recording out of the real session logs.
 
 ---
 
-## Scene 8 — Close (4:33–4:51)
+## Scene 8 — Close (4:34–4:52)
 
 **Narration**
 
@@ -321,28 +323,31 @@ answers the question correctly is still the reviewer's judgment.
 <!-- [ACC] Gates "Links and citations", "Input audit" -->
 
 **7. How did you test with users?**
-Two independent reviewers who had not built ReproScout, a classmate and my roommate, each
-reviewed five cases in the app's study mode. The app showed the task, a checklist and a status
-strip on every case, and hid the scorer's verdict; I gave no hints. Both caught the modified
-author code and the coefficient cited for a median; over the main cases I scored four Y, four
-partial and none N under the rubric. Both were weak on the blocked run's next step and on
-saying what in a figure supported their answer. It is formative, n = 2, with no comparison
-workflow.
-<!-- reports/independent-review-study.json rounds.web-guided; docs/independent-review-study.md "Web-guided results" -->
+Two people who had not built ReproScout, a classmate and my roommate. The classmate first took a
+static-pack pilot; my roommate then reviewed the five cases in the app's study mode as a
+first-time reviewer. The app showed the task, a checklist and a status strip on every case, and
+hid the scorer's verdict; I gave no hints. My roommate caught the modified author code and the
+coefficient cited for a median; of the four main cases I scored two Y and two partial under the
+rubric, with weak spots on the blocked run's next step and on saying what in a figure supported
+the answer. The classmate also repeated the cases in study mode that evening and scored the
+same, but as a repeat, not an independent first look. It is formative, one first-time reviewer,
+with no comparison workflow.
+<!-- reports/independent-review-study.json rounds.web-guided and repeat_participants; docs/independent-review-study.md "Web-guided results" -->
 
 **8. Why did the pilot fail?**
 The pilot used static report pages with the task on a separate sheet, two report layouts and
 the scorer's "Correct = True" visible, and an AI chat assistant facilitated. The participant
 didn't know what to look for, accepted every row that showed "Correct", and I scored all four
-main cases N. That is why I built study mode. But the two rounds differ in several things at
-once, so I can't credit the improvement to any single change.
+main cases N. That is why I built study mode. The same person did much better when repeating
+the cases in study mode, but they had already seen the cases and the pilot chat had shown the
+case types, so that improvement says little about the redesign.
 <!-- docs/independent-review-study.md "Pilot (static pack, n = 1)", "Limitations" -->
 
 **9. Who scored it?**
 I did. I wrote the cases and a rubric before the sessions, facilitated the web round (an AI chat
 assistant facilitated the pilot), and scored each answer in both rounds
 Y, partial or N; a decision alone never earns Y. So the scoring isn't blind, the sample is two
-people I know, and the cases are mine. The public write-up contains case descriptions, a summary of the scoring criteria, per-case tables and scorer notes; the full rubric, case key and complete session records remain private.
+people I know (one of them twice), and the cases are mine. The public write-up contains case descriptions, a summary of the scoring criteria, per-case tables and scorer notes; the full rubric, case key and complete session records remain private.
 <!-- docs/independent-review-study.md "Design" (Scoring), "Limitations" -->
 
 **10. What would you do next?**

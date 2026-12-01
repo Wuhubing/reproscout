@@ -500,3 +500,41 @@ def test_public_output_emits_no_free_text_responses(tmp_path):
         assert "session" not in out.get("log", {})
     assert group["stuck_points"][0]["scorer_note_paraphrase"] == "reviewed paraphrase"
     assert summary.PUBLIC_STUCK_HEADING in text
+
+
+def test_repeat_participant_is_reported_apart_from_first_exposure(tmp_path):
+    log = tmp_path / "log.csv"
+    columns = [*summary.COLUMNS, "study_round"]
+    repeat = "repeat participant: completed the static pilot earlier"
+    entries = [
+        ("P1", "none", "pilot-static", "N"),
+        ("W1", repeat, "web-guided", "Y"),
+        ("W2", "none", "web-guided", "partial"),
+    ]
+    with log.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for who, exposure, study_round, judgement in entries:
+            writer.writerow(
+                {
+                    **{c: "" for c in columns},
+                    **row(participant=who, prior_exposure=exposure, case="case-3"),
+                    "facilitator_judgement": judgement,
+                    "study_round": study_round,
+                }
+            )
+    result = summary.summarize_rounds(summary.read_rows([log]), KEY)
+    web = result["rounds"]["web-guided"]
+    assert web["participants"] == 1 and web["main_totals"]["judgement"]["partial"] == 1
+    assert web["main_totals"]["judgement"]["Y"] == 0  # the repeat's Y is not a headline count
+    assert [r["participant"] for r in web["rows"]] == ["W2"]
+    assert web["rows"][0]["first_exposure"] is True
+    repeats = result["repeat_participants"]["rounds"]
+    assert list(repeats) == ["web-guided"]
+    assert [r["participant"] for r in repeats["web-guided"]["rows"]] == ["W1"]
+    assert repeats["web-guided"]["rows"][0]["first_exposure"] is False
+    assert result["participants"] == 2  # P1 and W2; W1 is P1 again
+    doc = summary.markdown_rounds(summary.public_summary(result))
+    assert "Repeat participant (not first exposure): web-guided" in doc
+    assert "confounded by learning" in doc and "web-guided, first exposure" in doc
+    assert summary.public_summary(result)["repeat_participants"]["rounds"]["web-guided"]["public"]

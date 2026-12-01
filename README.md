@@ -20,7 +20,7 @@ The video shows prepared-project import, bounded execution, evidence inspection,
 
 **v0.7 product workflow:** [User guide](docs/product-guide.md) · [Offline review dashboard](reports/index.html) · [Release validation](docs/product-release-v7.md). Historical experiments remain available from the dashboard.
 
-**Demonstrated contribution and scope.** ReproScout provides an evidence-linked review workflow for prepared scientific projects. Recorded acceptance runs demonstrate links from candidate answers to original execution output, input and source-integrity checks, attributed reviews, and portable offline reports. Blocked attempts retain execution history and diagnostic evidence. In a [small formative study](docs/independent-review-study.md) (two independent reviewers in the guided web mode, after a one-person pilot), both reviewers identified a modified-author-code case and a coefficient-vs-median citation; blocked-run next steps and figure reasoning remained weak points. End-to-end acceptance on the documented deployment target did not complete (the model provider was unreachable from the runner); the full pass ran on a non-target host inside the MIT network ([acceptance record](docs/intended-host-acceptance.md)).
+**Demonstrated contribution and scope.** ReproScout provides an evidence-linked review workflow for prepared scientific projects. Recorded acceptance runs demonstrate links from candidate answers to original execution output, input and source-integrity checks, attributed reviews, and portable offline reports. Blocked attempts retain execution history and diagnostic evidence. In a [small formative study](docs/independent-review-study.md), one first-time reviewer using the guided web mode identified both the modified-author-code case and the coefficient-vs-median citation; a repeat participant (who had earlier taken a static-pack pilot) did the same. Blocked-run next steps and figure reasoning remained weak points. End-to-end acceptance on the documented deployment target did not complete (the model provider was unreachable from the runner); the full pass ran on a non-target host inside the MIT network ([acceptance record](docs/intended-host-acceptance.md)).
 
 Separately, earlier lesson experiments asked whether frozen lessons help subsequent attempts. They did not establish a lesson benefit and are kept as historical research below; they should not be read as isolating a lesson effect.
 
@@ -185,7 +185,7 @@ uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 ```
 
-At this checkout, `uv run pytest -q` reports 186 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
+At this checkout, `uv run pytest -q` reports 187 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
 Tests cover unsafe archives, stale result exclusion, evidence boundaries, original
 numeric scoring, cached-token accounting, pre-dispatch reservations, and freeze
 integrity. Container checks are run separately through `validate`.

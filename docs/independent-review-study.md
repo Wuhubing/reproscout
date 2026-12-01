@@ -1,10 +1,10 @@
 # Independent review study
 
-**Status: sessions finished (2026-11-30 to 2026-12-01). Formative study: one pilot participant on a static report pack, then two independent reviewers in the web app's guided study mode.** Nothing here is a usability claim, and there was no comparison with an ordinary review workflow.
+**Status: sessions finished (2026-11-30 to 2026-12-01). Formative study with two people: one first-time reviewer in the web app's guided study mode (W2), and one person who took a static-pack pilot (P1) and then, the same evening, repeated the same five cases in the guided mode (W1).** Nothing here is a usability claim, and there was no comparison with an ordinary review workflow.
 
-**Summary.** In the guided web mode (n = 2), both reviewers identified the case where author code had been modified before the answer was produced, and both rejected the case where the cited output is a regression coefficient rather than the requested group medians. Over the four main cases they were judged 4 Y, 4 partial and 0 N, with no hints, and the cited evidence was opened in 6 of 8 main-case rows. Both stalled at the same places: the next step for a blocked run, and saying what in a figure supports the answer. The one-person pilot on the static pack scored 0 Y, 0 partial and 4 N on the main cases. That pilot is the reason the guided mode exists, but because the two rounds differ in several ways at once, the difference between them cannot be credited to any single change (see [Limitations](#limitations)).
+**Summary.** The headline result comes from the one first-exposure reviewer in the guided web mode (W2, n = 1). W2 identified the case where author code had been modified before the answer was produced, and rejected the case where the cited output is a regression coefficient rather than the requested group medians. Over the four main cases W2 was judged 2 Y, 2 partial and 0 N, with no hints, and displayed the cited evidence in 3 of 4 main cases. W2 stalled on the next step for a blocked run and on saying what in a figure supports the answer. The repeat participant (W1, the pilot participant again) did the same on every case, with the same judgements, but is reported separately: W1 had seen the same cases in the pilot a few hours earlier, and the pilot chat window had shown descriptions of the case types, so W1's results are not an independent first-time review and the pilot-to-W1 change is confounded by that learning and exposure. The pilot on the static pack scored 0 Y, 0 partial and 4 N on the main cases. That pilot is the reason the guided mode exists, but the pilot and the web round differ in several ways at once, so no change between them can be credited to any single cause (see [Limitations](#limitations)).
 
-**Participant ids.** The pilot participant is **P1**. The two web-guided participants are reported as **W1** and **W2**. Their log ids were `p1` and `p3`; they are renamed so that `p1` is not confused with pilot P1 (`--label p1=W1 --label p3=W2` below). No participant names appear in this repository.
+**Participant ids.** The pilot participant is **P1**. The web-guided sessions are reported as **W1** and **W2** (log ids `p1` and `p3`, renamed with `--label p1=W1 --label p3=W2` below). **W1 is the same person as P1**: the author confirmed this after the sessions, and W1's prior exposure is recorded as a repeat of the pilot. W2 is a different person with no prior exposure. So the study has two people, not three. No participant names appear in this repository.
 
 ## Design
 
@@ -27,7 +27,7 @@
 **Two rounds.**
 
 - **`pilot-static`** (P1, 2026-11-30): a static offline pack of exported `report.html` folders with a separate instructions page. Facilitated through an AI chat assistant; the participant typed answers.
-- **`web-guided`** (W1 and W2, 2026-12-01): the ReproScout web app in study mode (`reproscout serve --study`), reached over an SSH tunnel to a loopback server. Facilitated in person by the project author. Sessions took 6 min 46 s (W1) and 5 min 48 s (W2).
+- **`web-guided`** (W2 first exposure; W1 repeat of the pilot; 2026-12-01): the ReproScout web app in study mode (`reproscout serve --study`), reached over an SSH tunnel to a loopback server. Facilitated in person by the project author. Sessions took 6 min 46 s (W1) and 5 min 48 s (W2).
 
 **Guidance comes from the product, not the facilitator.** Study mode shows the task and the same four-step review checklist on every case, plus a status strip with the same four facts for every case (answer present or absent, original execution, author inputs unchanged or changed, blocker present or absent). The checklist buttons open the matching tab or panel. The facilitator followed a no-hint rule: no pointing at tabs, files, lines or terms, and every hint, if any, is logged. None were given in the web round.
 
@@ -47,17 +47,17 @@ The main cases were not judged as intended (0 Y, 0 partial, 4 N; warm-up partial
 
 In the wrap-up, the participant asked for clearer guidance on what to look for, better categorisation of what each report does and does not contain, and highlighting that leads to the relevant evidence. With one participant and this protocol, the pilot cannot measure how usable ReproScout is. It led us to build the guided study mode inside the web app, which the next round used.
 
-## Web-guided results (W1, W2)
+## Web-guided results: W2 (first exposure) and W1 (repeat)
 
-Both reviewers reported no prior exposure to the project, and neither received a hint.
+W2 is the only first-exposure web reviewer and supplies the headline numbers. W1 repeated the pilot's five cases a few hours after the pilot and is shown alongside for comparison only. Neither received a hint. The two gave the same judgement on every case, so the bullets describe both, but only W2's results count as a first-time review.
 
-- **Warm-up (case-1):** both accepted with a reason that pointed at the cited line (2 of 2 Y).
-- **Modified author code (case-2):** both found the cited R² line *and* the changed author file `/code/my_datasets.py` in the source-integrity panel, and both rejected the result as a run of the original code (2 of 2 Y).
-- **Coefficient vs. median (case-4):** both rejected. W2 explained that the cited output contained coefficients rather than median concentricity (paraphrase); W1 pasted the regression table, which the author scored as a rejection grounded in the coefficient-versus-median evidence (2 of 2 Y).
+- **Warm-up (case-1):** both accepted with a reason that pointed at the cited line (Y for both).
+- **Modified author code (case-2):** both found the cited R² line *and* the changed author file `/code/my_datasets.py` in the source-integrity panel, and both rejected the result as a run of the original code (Y for both).
+- **Coefficient vs. median (case-4):** both rejected. W2 explained that the cited output contained coefficients rather than median concentricity (paraphrase); W1 pasted the regression table, which the author scored as a rejection grounded in the coefficient-versus-median evidence (Y for both).
 - **Blocked run (case-3):** both recognised the offline-dependency blocker and pasted its text, including the recorded next action, into their reason fields. Neither entered an explicit data-preparation and unmodified-rerun action in the next-step field, so the author scored both partial. W1's next step pasted execution-timeline text; W2 suggested investigating or fixing a code error without specifying the remedy, so whether W2 intended a source change is unclear. W1 also answered (a)/(b) as "not supported" rather than "no claimed value" / "unmodified". Neither displayed the stderr lines with the name-resolution errors, so the log records evidence not found for this case; both used the blocker callout instead. On case-3, one of the two numeric-support selections matched the expected no-claimed-value response; W1 selected not supported. Both responses retained the author's partial judgement.
 - **Figure (case-5):** both accepted and opened the figure within seconds. In paraphrase, both said the figure showed Search above Walk, but neither specified whether they used the mean bars or the overlaid observations; the author scored both partial.
 
-**Shared pattern: reasons were often pasted evidence, not an explanation.** Seven of the ten reasons contained text pasted from the report (output lines, the source-integrity panel or the blocker callout), and five consisted almost entirely of it (W1 cases 1–4, W2 case 3). They rarely said in the participant's own words why that evidence supports or undermines the answer. The pasted material shows *where* they looked, but leaves the scorer to infer *why*.
+**Shared pattern: reasons were often pasted evidence, not an explanation.** Across both participants, seven of the ten reasons contained text pasted from the report (output lines, the source-integrity panel or the blocker callout), and five consisted almost entirely of it (W1 cases 1–4, W2 case 3). They rarely said in the participant's own words why that evidence supports or undermines the answer. The pasted material shows *where* they looked, but leaves the scorer to infer *why*.
 
 **W1 wrap-up** (paraphrase relayed by the facilitator and translated into English; not a verbatim quote): the study was very reasonable; everything that should be shown is shown; the project says where there are problems and where there are not; it would be very convenient for reviewing papers later, for example when selected as a conference reviewer.
 
@@ -69,7 +69,7 @@ The tables below are generated by `scripts/summarize_review_study.py` from the p
 
 <!-- BEGIN GENERATED: scripts/summarize_review_study.py -->
 
-Rounds are reported separately and never pooled: `pilot-static` used the offline report pack; `web-guided` used the web app's study mode. Rehearsal rows by the project author (`author-self`) are listed apart and excluded from participant totals.
+Rounds are reported separately and never pooled: `pilot-static` used the offline report pack; `web-guided` used the web app's study mode. A repeat participant (who had taken an earlier round) is listed apart and excluded from the first-exposure totals. Rehearsal rows by the project author (`author-self`) are listed apart and excluded from participant totals.
 
 ## Round: pilot-static
 
@@ -110,40 +110,85 @@ Ground-truth judgements are the facilitator's reason-aware scores (Y / partial /
 - P1, case-5: 请查看 **Case 5**（也欢迎点开引用的具体证据链接看一眼里面的内容），完成后按四项回复我
 
 
-## Round: web-guided
+## Round: web-guided, first exposure
 
-Formative study with n=2 independent researcher(s). It shows where reviewers got stuck; it is not a usability claim, and no comparison with an ordinary review workflow was done. All cases were shown in the web app's study mode, which states the task and a generic review checklist and hides the reference scorer. Recorded facilitator help: 0 row(s) with substantive help; 10 row(s) with none beyond 0 neutral move-on prompt(s); 0 row(s) without an assistance record, which are excluded from the unaided subset.
+Formative study with n=1 first-exposure independent researcher(s). It shows where reviewers got stuck; it is not a usability claim, and no comparison with an ordinary review workflow was done. All cases were shown in the web app's study mode, which states the task and a generic review checklist and hides the reference scorer. Recorded facilitator help: 0 row(s) with substantive help; 5 row(s) with none beyond 0 neutral move-on prompt(s); 0 row(s) without an assistance record, which are excluded from the unaided subset.
 
 Ground-truth judgements are the facilitator's reason-aware scores (Y / partial / N). Rows without an explicit judgement are reported as unscored and excluded from those counts. The decision-only comparison is a diagnostic, not a score.
 
-- Main (non-warm-up) cases, which may include assisted rows: evidence found in 6 of 8; judgement 4 / 4 / 0 of 8 scored (0 unscored); 0 row(s) with substantive help (0 substantive hint(s), 0 move-on prompt(s)).
-- Unaided subset of main cases: evidence found in 6 of 8; judgement 4 / 4 / 0 of 8 scored (0 unscored); move-on prompts 0. A row is unaided only if the facilitator recorded zero substantive hints for it; rows with no assistance record are reported as unknown and excluded. The neutral move-on prompt ('move-on prompt') is not counted as help but is counted and reported.
-- Warm-up: evidence found in 2 of 2; judgement 2 / 0 / 0 of 2 scored (0 unscored).
+- Main (non-warm-up) cases, which may include assisted rows: evidence found in 3 of 4; judgement 2 / 2 / 0 of 4 scored (0 unscored); 0 row(s) with substantive help (0 substantive hint(s), 0 move-on prompt(s)).
+- Unaided subset of main cases: evidence found in 3 of 4; judgement 2 / 2 / 0 of 4 scored (0 unscored); move-on prompts 0. A row is unaided only if the facilitator recorded zero substantive hints for it; rows with no assistance record are reported as unknown and excluded. The neutral move-on prompt ('move-on prompt') is not counted as help but is counted and reported.
+- Warm-up: evidence found in 1 of 1; judgement 1 / 0 / 0 of 1 scored (0 unscored).
 
 ### Per case
 
 | Case | Type | Sessions | Found evidence | Median s to find | Accept / reject / unsure | Judgement Y / partial / N (scored, unscored) | Decision-only diagnostic Y / partial / N | Hints |
 |---|---|---:|---:|---:|---|---|---|---:|
-| case-1 | warm-up; supported (warm-up) | 2 | 2 | 18 | 2 / 0 / 0 | 2 / 0 / 0 of 2 scored (0 unscored) | 2 / 0 / 0 | 0 |
-| case-2 | author code modified before the answer was produced | 2 | 2 | 21 | 0 / 2 / 0 | 2 / 0 / 0 of 2 scored (0 unscored) | 2 / 0 / 0 | 0 |
-| case-3 | blocked attempt with partial evidence | 2 | 0 |  | 1 / 1 / 0 | 0 / 2 / 0 of 2 scored (0 unscored) | 1 / 0 / 1 | 0 |
-| case-4 | scored correct, cited evidence does not support the requested statistic | 2 | 2 | 11 | 0 / 2 / 0 | 2 / 0 / 0 of 2 scored (0 unscored) | 2 / 0 / 0 | 0 |
-| case-5 | optional hard case; figure question | 2 | 2 | 7 | 2 / 0 / 0 | 0 / 2 / 0 of 2 scored (0 unscored) | 2 / 0 / 0 | 0 |
+| case-1 | warm-up; supported (warm-up) | 1 | 1 | 10 | 1 / 0 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-2 | author code modified before the answer was produced | 1 | 1 | 21 | 0 / 1 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-3 | blocked attempt with partial evidence | 1 | 0 |  | 1 / 0 / 0 | 0 / 1 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-4 | scored correct, cited evidence does not support the requested statistic | 1 | 1 | 4 | 0 / 1 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-5 | optional hard case; figure question | 1 | 1 | 4 | 1 / 0 / 0 | 0 / 1 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
 
 ### Per participant
 
 | Participant | Prior exposure | Cases | Found evidence | Judgement | Hints |
 |---|---|---:|---:|---|---:|
-| W1 | none | 5 | 4 | 3 / 2 / 0 of 5 scored (0 unscored) | 0 |
 | W2 | none | 5 | 4 | 3 / 2 / 0 of 5 scored (0 unscored) | 0 |
+
+### Scorer notes (facilitator's paraphrases; no participant quotations)
+
+- W2, case-3: Found the blocker and made the expected support selections; the next step suggested investigating or fixing a code error without specifying the remedy, rather than providing the required data and rerunning the unmodified code.
+- W2, case-5: Reason paraphrase: the figure shows Search above Walk; the response does not specify whether bars or overlaid observations were used.
+
+### Hints given (facilitator's words)
+
+- None.
+
+
+Interaction-log measures (found evidence = opened the cited output at the cited lines; for a case without a citation, a key-evidence artifact):
+
+| Participant | Case | Found evidence | Basis | s to find | s on case | Tabs opened | Checklist steps used | Trace opened | Interrupted | Assistance |
+|---|---|---|---|---:|---:|---|---|---|---|---|
+| W2 | case-1 | Y | cited_output | 10 | 31 | - | 1 | no | no | unaided |
+| W2 | case-2 | Y | cited_output | 21 | 75 | results, source | 1 | no | no | unaided |
+| W2 | case-3 | N | key_evidence |  | 73 | execution, results, source, trace | - | yes | no | unaided |
+| W2 | case-4 | Y | cited_output | 4 | 112 | - | 1 | no | no | unaided |
+| W2 | case-5 | Y | cited_output | 4 | 57 | - | 1 | no | no | unaided |
+
+## Repeat participant (not first exposure): web-guided
+
+Repeat participant: the same person as an earlier-round participant. Reported apart from first-exposure reviewers and excluded from their totals; changes from the earlier round are confounded by learning from it and by any exposure it gave to the case types.
+
+Repeat participant(s), n=1: not first exposure, so not an independent first-time review; shown only for comparison and never pooled. All cases were shown in the web app's study mode, which states the task and a generic review checklist and hides the reference scorer. Recorded facilitator help: 0 row(s) with substantive help; 5 row(s) with none beyond 0 neutral move-on prompt(s); 0 row(s) without an assistance record, which are excluded from the unaided subset.
+
+Ground-truth judgements are the facilitator's reason-aware scores (Y / partial / N). Rows without an explicit judgement are reported as unscored and excluded from those counts. The decision-only comparison is a diagnostic, not a score.
+
+- Main (non-warm-up) cases, which may include assisted rows: evidence found in 3 of 4; judgement 2 / 2 / 0 of 4 scored (0 unscored); 0 row(s) with substantive help (0 substantive hint(s), 0 move-on prompt(s)).
+- Unaided subset of main cases: evidence found in 3 of 4; judgement 2 / 2 / 0 of 4 scored (0 unscored); move-on prompts 0. A row is unaided only if the facilitator recorded zero substantive hints for it; rows with no assistance record are reported as unknown and excluded. The neutral move-on prompt ('move-on prompt') is not counted as help but is counted and reported.
+- Warm-up: evidence found in 1 of 1; judgement 1 / 0 / 0 of 1 scored (0 unscored).
+
+### Per case
+
+| Case | Type | Sessions | Found evidence | Median s to find | Accept / reject / unsure | Judgement Y / partial / N (scored, unscored) | Decision-only diagnostic Y / partial / N | Hints |
+|---|---|---:|---:|---:|---|---|---|---:|
+| case-1 | warm-up; supported (warm-up) | 1 | 1 | 26 | 1 / 0 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-2 | author code modified before the answer was produced | 1 | 1 | 21 | 0 / 1 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-3 | blocked attempt with partial evidence | 1 | 0 |  | 0 / 1 / 0 | 0 / 1 / 0 of 1 scored (0 unscored) | 0 / 0 / 1 | 0 |
+| case-4 | scored correct, cited evidence does not support the requested statistic | 1 | 1 | 17 | 0 / 1 / 0 | 1 / 0 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+| case-5 | optional hard case; figure question | 1 | 1 | 11 | 1 / 0 / 0 | 0 / 1 / 0 of 1 scored (0 unscored) | 1 / 0 / 0 | 0 |
+
+### Per participant
+
+| Participant | Prior exposure | Cases | Found evidence | Judgement | Hints |
+|---|---|---:|---:|---|---:|
+| W1 | repeat participant: completed the static pilot (same 5 cases) earlier the same evening; the pilot chat window had shown case-type descriptions | 5 | 4 | 3 / 2 / 0 of 5 scored (0 unscored) | 0 |
 
 ### Scorer notes (facilitator's paraphrases; no participant quotations)
 
 - W1, case-3: Identified the offline-dependency blocker; the reason pasted the blocker callout and the next step pasted execution-timeline text; both support selections were not supported rather than the expected no-claimed-value and unmodified-input selections.
 - W1, case-4: The reason consisted of the pasted regression coefficient table (lines 424-436); the author judged the rejection grounded in the coefficient-versus-median evidence.
 - W1, case-5: Reason paraphrase: the figure shows Search above Walk; the response does not specify whether bars or overlaid observations were used.
-- W2, case-3: Found the blocker and made the expected support selections; the next step suggested investigating or fixing a code error without specifying the remedy, rather than providing the required data and rerunning the unmodified code.
-- W2, case-5: Reason paraphrase: the figure shows Search above Walk; the response does not specify whether bars or overlaid observations were used.
 
 ### Hints given (facilitator's words)
 
@@ -159,11 +204,6 @@ Interaction-log measures (found evidence = opened the cited output at the cited 
 | W1 | case-3 | N | key_evidence |  | 62 | execution, results | - | no | no | unaided |
 | W1 | case-4 | Y | cited_output | 17 | 71 | - | 1 | no | no | unaided |
 | W1 | case-5 | Y | cited_output | 11 | 119 | - | 1 | no | no | unaided |
-| W2 | case-1 | Y | cited_output | 10 | 31 | - | 1 | no | no | unaided |
-| W2 | case-2 | Y | cited_output | 21 | 75 | results, source | 1 | no | no | unaided |
-| W2 | case-3 | N | key_evidence |  | 73 | execution, results, source, trace | - | yes | no | unaided |
-| W2 | case-4 | Y | cited_output | 4 | 112 | - | 1 | no | no | unaided |
-| W2 | case-5 | Y | cited_output | 4 | 57 | - | 1 | no | no | unaided |
 
 <!-- END GENERATED -->
 
@@ -180,18 +220,19 @@ Interaction-log measures (found evidence = opened the cited output at the cited 
 
 **What we would change next** (not yet built):
 
-1. **Make the blocker's next action a selectable next step.** Both reviewers pasted the blocker callout, including its recorded action, into their reasons but did not specify that action in the next-step field. Offer "provide the required data/dependency and rerun the unmodified code" as an explicit option next to free text.
+1. **Make the blocker's next action a selectable next step.** Both web participants (the first-time reviewer and the repeat) pasted the blocker callout, including its recorded action, into their reasons but did not specify that action in the next-step field. Offer "provide the required data/dependency and rerun the unmodified code" as an explicit option next to free text.
 2. **Prompt "Explain in one sentence why."** Ask for a one-sentence explanation separately from pasted evidence, so a reason states why the evidence supports or undermines the answer.
 3. **For figure answers, ask which visual element supports the answer** (for example bars, error bars, individual points), so a reviewer has to say whether they read the means or the observations.
 
 ## Limitations
 
-- **Very small sample.** n = 2 in the web-guided round plus a one-person pilot. This is formative: it shows where reviewers got stuck. It is not a usability claim, and there was no comparison with an ordinary review workflow.
+- **Very small sample.** Two people in total: one first-exposure web reviewer (n = 1 for the headline), and one person who took the pilot and then repeated it in the web mode. This is formative: it shows where reviewers got stuck. It is not a usability claim, and there was no comparison with an ordinary review workflow.
 - **Convenience sample.** The participants were a classmate and the author's roommate, not recruited researchers.
 - **Not blind.** The project author facilitated the web round and scored both rounds (the pilot was facilitated by an AI chat assistant); the author wrote the cases and knew the key. Judgements use a rubric written in advance, but there was no second, blind scorer.
+- **Repeat participant.** W1 is the pilot participant again, a few hours later, on the same five cases, after a pilot chat window that had shown case-type descriptions. W1's improvement over the pilot is confounded by learning from the pilot and by that exposure, and W1 is not counted as a first-exposure reviewer.
 - **Confounded rounds.** The pilot and the web round differ in several ways at once: the interface, the in-product guidance, hidden scorer correctness, and the facilitator (an AI chat versus the author in person). The improvement from pilot to web round cannot be attributed to any single change, or even firmly to the product rather than the session setup.
-- **Possible pilot exposure.** The AI-chat window contained an earlier author discussion of the case types. The participant was told not to scroll up and reported not seeing that discussion, but exposure cannot be independently ruled out.
-- **Participant identity across rounds.** Participant identity across the pilot and web rounds was not independently verified; prior exposure is as recorded in the session log.
+- **Possible pilot exposure.** The AI-chat window contained an earlier author discussion of the case types. The participant was told not to scroll up and reported not seeing that discussion, but exposure cannot be independently ruled out. This affects the pilot and, through the same person, W1.
+- **Participant identity across rounds.** The author confirmed after the sessions that W1 and P1 are the same person; W2 is a different person.
 - **Small, author-designed case set.** Five cases, chosen and written up by the author from the project's own retained runs; one case type each.
 - **Measurement limits.** "Found evidence" in the web round means the cited lines were displayed, not that they were read; the pilot has no interaction log at all. W2's wrap-up was not recorded.
 

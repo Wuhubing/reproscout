@@ -45,6 +45,20 @@ ROUNDS = ("pilot-static", "web-guided")
 AUTHOR_SELF = "author-self"
 
 
+# A participant who had already taken an earlier round (prior_exposure starting with this
+# prefix) is reported apart and never counted as a first-exposure independent reviewer.
+REPEAT_PREFIX = "repeat participant"
+REPEAT_NOTE = (
+    "Repeat participant: the same person as an earlier-round participant. Reported apart from "
+    "first-exposure reviewers and excluded from their totals; changes from the earlier round "
+    "are confounded by learning from it and by any exposure it gave to the case types."
+)
+
+
+def is_repeat(row: dict) -> bool:
+    return row.get("prior_exposure", "").lower().startswith(REPEAT_PREFIX)
+
+
 def is_author(participant: str) -> bool:
     """author-self, or author-self-2 etc. for repeated rehearsals."""
     return participant == AUTHOR_SELF or participant.startswith(AUTHOR_SELF + "-")
@@ -102,8 +116,14 @@ SCOPE = (
     "Cases use two report layouts (newer workspace review reports and historical evidence "
     "reports), so findings are not about one uniform interface."
 )
+SCOPE_REPEAT = (
+    "Repeat participant(s), n={n}: not first exposure, so not an independent first-time "
+    "review; shown only for comparison and never pooled. All cases were shown in the web "
+    "app's study mode, which states the task and a generic review checklist and hides the "
+    "reference scorer."
+)
 SCOPE_WEB = (
-    "Formative study with n={n} independent researcher(s). It shows where reviewers got stuck; "
+    "Formative study with n={n} first-exposure independent researcher(s). It shows where reviewers got stuck; "
     "it is not a usability claim, and no comparison with an ordinary review workflow was done. "
     "All cases were shown in the web app's study mode, which states the task and a generic "
     "review checklist and hides the reference scorer."
@@ -120,6 +140,7 @@ PUBLIC_STUCK_HEADING = "Scorer notes (facilitator's paraphrases; no participant 
 PUBLIC_ROW_FIELDS = (
     "participant",
     "prior_exposure",
+    "first_exposure",
     "case",
     "study_round",
     "found_evidence",
@@ -490,17 +511,23 @@ def summarize(rows: list[dict], key: dict, scope: str = SCOPE) -> dict:
 
 def summarize_rounds(rows: list[dict], key: dict) -> dict:
     """Each study round separately; author-self rehearsal rows apart from participants."""
-    rounds, author_self = {}, {}
+    rounds, repeats, author_self = {}, {}, {}
+    for row in rows:
+        row["first_exposure"] = not is_repeat(row) and not is_author(row["participant"])
     for name in ROUNDS:
         subset = [r for r in rows if r.get("study_round", ROUNDS[0]) == name]
         scope = SCOPE_WEB if name == "web-guided" else SCOPE
-        independent = [r for r in subset if not is_author(r["participant"])]
+        independent = [r for r in subset if r["first_exposure"]]
+        repeat = [r for r in subset if not is_author(r["participant"]) and is_repeat(r)]
         own = [r for r in subset if is_author(r["participant"])]
         if independent:
             rounds[name] = summarize(independent, key, scope)
+        if repeat:
+            repeats[name] = summarize(repeat, key, SCOPE_REPEAT)
         if own:
             author_self[name] = summarize(own, key, scope)
-    independent = {r["participant"] for r in rows if not is_author(r["participant"])}
+    # Distinct people: repeat rows belong to someone already counted in an earlier round.
+    independent = {r["participant"] for r in rows if r["first_exposure"]}
     return {
         "status": "completed"
         if rounds
@@ -511,6 +538,7 @@ def summarize_rounds(rows: list[dict], key: dict) -> dict:
         "rounds_reported_separately": list(rounds),
         "case_key_seed": key.get("seed"),
         "rounds": rounds,
+        "repeat_participants": {"note": REPEAT_NOTE, "rounds": repeats},
         "author_self": {
             "note": "Rehearsal by the project author; not an independent participant and "
             "excluded from all participant totals.",
@@ -560,12 +588,19 @@ def markdown_rounds(summary: dict) -> str:
         "# Independent review study",
         "",
         "Rounds are reported separately and never pooled: `pilot-static` used the offline "
-        "report pack; `web-guided` used the web app's study mode. Rehearsal rows by the "
-        "project author (`author-self`) are listed apart and excluded from participant totals.",
+        "report pack; `web-guided` used the web app's study mode. A repeat participant (who had "
+        "taken an earlier round) is listed apart and excluded from the first-exposure totals. "
+        "Rehearsal rows by the project author (`author-self`) are listed apart and excluded "
+        "from participant totals.",
         "",
     ]
     for name, group in summary["rounds"].items():
-        lines += [f"## Round: {name}", ""] + group_markdown(group)
+        label = f"{name}, first exposure" if name == "web-guided" else name
+        lines += [f"## Round: {label}", ""] + group_markdown(group)
+    repeats = summary.get("repeat_participants", {"rounds": {}})
+    for name, group in repeats["rounds"].items():
+        lines += [f"## Repeat participant (not first exposure): {name}", ""]
+        lines += [repeats["note"], ""] + group_markdown(group)
     for name, group in summary["author_self"]["rounds"].items():
         lines += [f"## Author rehearsal (not independent): {name}", ""] + group_markdown(group)
     return "\n".join(lines)
@@ -590,6 +625,7 @@ def public_row(row: dict) -> dict:
 def public_summary(summary: dict) -> dict:
     """Allowlisted copy of a ``summarize_rounds`` result for committing."""
     groups = list(summary.get("rounds", {}).values())
+    groups += list(summary.get("repeat_participants", {}).get("rounds", {}).values())
     groups += list(summary.get("author_self", {}).get("rounds", {}).values())
     for group in groups:
         group["public"] = True
