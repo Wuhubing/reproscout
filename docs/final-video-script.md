@@ -1,7 +1,8 @@
-# Final presentation video: script fitted to the instructor template (v2)
+# Final presentation video: script fitted to the instructor template (v3, cut to about 3:45)
 
-**Status: script approved in wording by the author; restructured into the instructor template's
-seven sections. No audio has been generated. Screen recordings still to capture (see the end).**
+**Status: wording approved by the author; v3 applies the author-approved cuts (see "Cuts applied in
+v3"). Narration is produced with the author's enrolled cloned voice, and the demo uses genuine
+screen captures (production notes are in `private/final-video-v2/`, which is not committed).**
 
 - Due before class on 2026-12-03. The instructors asked for about 3.5 minutes, focused on the
   problem, the technology, the code, a working demonstration and the important risks or
@@ -11,6 +12,9 @@ seven sections. No audio has been generated. Screen recordings still to capture 
 - Deck: [`deliverables/final-video/reproscout-final.pptx`](../deliverables/final-video/reproscout-final.pptx);
   every slide's speaker notes hold that slide's narration. Previews are in
   `deliverables/final-video/preview/`.
+- Slide titles are plain, without the template's timing labels ("ReproScout", "The problem",
+  "How it's built", "Code · …", "Demo · …", "Results", "Why it helped"). Slide 1 uses a drawn
+  navy gradient with a faint grid and code-line motif instead of the template's stock photo.
 - Terms: "participants" are the two people in the review study; "people" or "users" are product
   users. Never use participant names.
 - Narration is first person plural where the draft had it ("our runs"); read at about 135 words
@@ -22,27 +26,35 @@ seven sections. No audio has been generated. Screen recordings still to capture 
 |---|---|---:|---:|---:|---|
 | 1 | Introduction | 0:10 | 24 | 0:11 | 0:00–0:11 |
 | 2 | Pitch | 0:30 | 71 | 0:32 | 0:11–0:42 |
-| 3 | Technology | 0:30 | 68 | 0:30 | 0:42–1:13 |
-| 4 | Code | 1:00 | 116 | 0:52 | 1:13–2:04 |
-| 5 | Demo | 1:00 | 139 | 1:02 | 2:04–3:06 |
-| 6 | Results and risk | 0:30 | 140 | 1:02 | 3:06–4:08 |
-| | **Total** | **3:40** | **558** | **≈ 4:08** | |
+| 3 | Technology | 0:30 | 62 | 0:28 | 0:42–1:10 |
+| 4 | Code | 1:00 | 86 | 0:38 | 1:10–1:48 |
+| 5 | Demo | 1:00 | 123 | 0:55 | 1:48–2:43 |
+| 6 | Results and risk | 0:30 | 142 | 1:03 | 2:43–3:46 |
+| | **Total** | **3:40** | **508** | **≈ 3:46** | |
+
+The recorded video runs 3:49 (229.1 s): the cloned voice reads at about 120 wpm, so long
+pauses were shortened (speech itself untouched); see "Production (v3)" at the end.
 
 Word counts cover the narration only (the `>` lines, without source comments), split on
 whitespace, so numbers and "GPT-5.4" count as one word each. Times exclude pauses.
 
-**Over budget by about 28 s against the template, mostly in sections 5 and 6**, because the user-approved
-results wording (the scorer framing and the participants' reason) and the closing line are kept
-verbatim. The 41/41 sentence has already moved into the Demo section. If the recorded audio runs
-past 4:00, cut in this order (each cut is a whole sentence, so the rest still reads):
+**Cuts applied in v3 (approved by the author), from 558 words to 506:**
 
-1. Code: "Together, these turn 'trust me' into 'check for yourself.'" (−9 words, ≈ 4 s)
-2. Technology: "And GitHub Actions tests every change." (−6 words, ≈ 3 s)
-3. Results: "The scorer alone would have passed both." (−7 words, ≈ 3 s)
-4. Demo: the clause ", saved by the controller, so the agent can't edit it" (−10 words, ≈ 4 s)
+1. Technology: dropped "And GitHub Actions tests every change." (the CI line stays on slide 3).
+2. Code: one sentence trimmed from each beat: "Its only execution tool takes the path of an
+   original author file." (merged into "If the file it names…"); "An output counts only if the
+   author's script exits cleanly." and "If a citation points anywhere else, the submission is
+   refused." (merged into "…a successful run of the author's script. Otherwise, the submission is
+   refused."); and "Together, these turn 'trust me' into 'check for yourself.'"
+3. Demo: dropped "Last, the guided review mode: the same checklist on every case, and the
+   automatic score hidden." Results already introduces the guided review mode; the guided-mode
+   screen capture now plays under that Results sentence.
+4. Results: 41/41 is said once, in Demo; slide 9's 41/41 card is replaced by "2 trap cases the
+   automatic scorer had marked correct".
 
-Cuts 1–4 together bring the total to 526 words, ≈ 3:54. Do not cut the closing line: it
-carries the agreed limitation ("works on prepared projects").
+If the recorded audio still runs long, the next cut is Results: "The scorer alone would have
+passed both." (−7 words, ≈ 3 s). Do not cut the closing line: it carries the agreed limitation
+("needs a prepared project; it doesn't yet start from just a paper").
 
 ---
 
@@ -72,14 +84,14 @@ carries the agreed limitation ("works on prepared projects").
 
 ---
 
-## 3. Technology (0:42–1:13) — template "30 seconds – Technology"
+## 3. Technology (0:42–1:10) — template "30 seconds – Technology"
 
 **Narration**
 
 > Each project runs in an offline Docker sandbox, from an image pinned by its digest. <!-- README.md "What works": archived author images pinned by digest; no runtime network -->
 > The agent is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway. <!-- README.md (Inspect AI as infrastructure; gpt-5.4-mini-2026-03-17); docs/parley-provider.md -->
 > The controller hashes the author's files before and after every run, and every model call has a hard budget. <!-- src/reproscout/controlled.py:143-151 verify() before each execution; src/reproscout/validation.py:78-98 source_audit() at sandbox cleanup; README.md "Budget and pricing" (per-request cost reservation, token cap, at most 20 calls per sample) -->
-> People review results in a React web app, or open a portable report offline. And GitHub Actions tests every change. <!-- frontend/src/main.tsx (React); README.md "What works" (portable HTML reports); .github/workflows/checks.yml (on push and pull_request: pytest, ruff, frontend check) -->
+> People review results in a React web app, or open a portable report offline. <!-- frontend/src/main.tsx (React); README.md "What works" (portable HTML reports). Cut in v3: "And GitHub Actions tests every change." (.github/workflows/checks.yml: on push and pull_request, pytest, ruff, frontend check; still shown on slide 3) -->
 
 **On screen** — Slide 3: architecture diagram drawn with shapes: Prepared project → Offline Docker
 sandbox ↔ Inspect agent → Controller evidence snapshots + hash audit → Scorer / review → Web app +
@@ -87,19 +99,17 @@ offline report; footer chips "GPT-5.4 mini via MIT Parley · per-call budget · 
 
 ---
 
-## 4. Code (1:13–2:04) — template "1 minute – Code"
+## 4. Code (1:10–1:48) — template "1 minute – Code"
 
 **Narration**
 
 > Three pieces of code do most of the work.
 >
-> First, the agent can't run code it wrote itself. Its only execution tool takes the path of an original author file. If that file isn't in the inventory, or its hash no longer matches, execution is refused. <!-- src/reproscout/controlled.py:1 module docstring ("model-selected original files, never model-written code"); :54-57 author_command() "Only inventoried original author files can execute"; :143-151 verify() "Original input changed or missing; execution refused"; :184-197 execute_author() calls both -->
+> First, the agent can't run code it wrote itself. If the file it names isn't in the inventory, or its hash no longer matches, execution is refused. <!-- src/reproscout/controlled.py:1 module docstring ("model-selected original files, never model-written code"); :54-57 author_command() "Only inventoried original author files can execute"; :143-151 verify() "Original input changed or missing; execution refused"; :184-197 execute_author() calls both -->
 >
-> Second, every answer must cite output from a successful run. An output counts only if the author's script exits cleanly. If a citation points anywhere else, the submission is refused. <!-- src/reproscout/controlled.py:228-232 (verified_execution = exit code 0); :104-111 validate_provenance(); src/reproscout/agent.py:255-268 submit_report() records status "refused" and raises ToolError -->
+> Second, every answer must cite output from a successful run of the author's script. Otherwise, the submission is refused. <!-- src/reproscout/controlled.py:228-232 (verified_execution = exit code 0); :104-111 validate_provenance(); src/reproscout/agent.py:255-268 submit_report() records status "refused" and raises ToolError -->
 >
 > Third, the source audit. When the sandbox shuts down, it re-hashes every input file and records which ones changed, so any change to the author's code shows up in the report. <!-- src/reproscout/validation.py:78-98 source_audit(): sha256sum of the inventory, writes source-audit.json with checked_files, unchanged, changed_or_missing -->
->
-> Together, these turn "trust me" into "check for yourself."
 
 **On screen**
 
@@ -116,7 +126,7 @@ elisions differ, and each caption gives the file and line range.
 
 ---
 
-## 5. Demo (2:04–3:06) — template "1 minute – Demo"
+## 5. Demo (1:48–2:43) — template "1 minute – Demo"
 
 **Narration**
 
@@ -127,33 +137,35 @@ elisions differ, and each caption gives the file and line range.
 > Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout keeps the partial output, points to the exact error line, and suggests the next step: supply the data and rerun the original code. <!-- BLOCKED/blocker.json: kind offline_dependency, evidence step-003.stderr.txt line_start 43, next_action "Provide the exact author-required data or dependency in a newly prepared input; retain this attempt."; synthetic acceptance fixture (docs/intended-host-acceptance.md "The two examples") -->
 >
 > On a fresh install inside MIT's network, this whole path passed all 41 end-to-end checks, including the blocked run. <!-- reports/intended-host-acceptance-v11.json: status passed, 41 gates all true; docs/intended-host-acceptance.md Mac mini table. Non-target host (macOS arm64, emulated amd64 containers), one attempt, fresh clone with warm uv cache -->
->
-> Last, the guided review mode: the same checklist on every case, and the automatic score hidden. <!-- docs/independent-review-study.md "Guidance comes from the product" and "Scorer correctness hidden"; src/reproscout/study.py -->
+<!-- Cut in v3: "Last, the guided review mode: the same checklist on every case, and the automatic score hidden." (docs/independent-review-study.md "Guidance comes from the product" and "Scorer correctness hidden"; src/reproscout/study.py). The guided-mode capture plays under the Results sentence that introduces the mode. -->
 
 **On screen**
 
-1. Slide 7 marker, then **[screen recording: diabetes run]**: open COMPLETED `report.html` offline
-   (unzipped export, `file://` address bar), scroll to Q2, hold on `2548.07`, click the citation
-   → `artifacts/step-003.stdout.txt.html#L3` with line 3 highlighted (hold 2–3 s); back to
-   "Input and source integrity" (`checked_files: 4`, `unchanged: true`).
-2. **[screen recording: blocked run]**: BLOCKED `report.html`; outcome "blocked"; partial stdout;
-   follow the blocker citation to `step-003.stderr.txt.html#L43`; show the next action.
-   Caption: "Synthetic acceptance fixture; the blocker is intentional."
-3. During the 41-checks sentence: Slide 8 (41/41 card) or `reports/intended-host-acceptance-v11.json` with
-   `"status": "passed"` and the gates. Caption: "One attempt, MIT network, Mac mini — not the
-   documented Linux target."
-4. **[screen recording: guided review mode]** (≈ 5 s): study-mode start page and a case page
-   with the checklist and status strip (`reproscout serve --study`, participant code
-   `recording`, do not submit; command in "Recordings to capture").
-5. Fallback stills if a recording is not ready: Slide 7 shows
-   `deliverables/new-project-export-v9.png` (retained stdout of the diabetes example, cropped)
-   and `deliverables/workspace-review-v8.png` (evidence inspector in the web app, a different
-   project); both are labelled on the slide. Slide 8 carries the blocked-run facts
-   (`blocker.json`), the 41/41 card and the guided-review card.
+Recorded as genuine screen captures (headless Chromium, 1920×1080; see "Production (v3)"),
+cut to the narration by the ASR word timings:
+
+1. Slide 7 (both images are crops of the captures of this same run), then the completed run in
+   the web app: Q2 clicked on "answers 2548.07", the evidence inspector opens
+   `step-003.stdout.txt` at line 3; line 3 outlined on "One click opens that exact line"; the
+   "Source integrity" tab ("Original inputs unchanged · 4 files checked") on "four input files
+   unchanged". On "the whole report exports…": the exported `report.html` opened offline
+   (`file://`), the Q2 row, and its citation clicked → `step-003.stdout.txt.html#L3`.
+2. The blocked run in the web app: "Blocked" and the "Known offline dependency blocker" callout
+   outlined on "gets stuck"; the partial stdout (lines 1–5, the "not found; downloading" line
+   outlined) on "keeps the partial output"; the blocked export opened offline with its citation
+   clicked → `step-003.stderr.txt.html#L43` on "the exact error line" (in the web app the evidence
+   panel is taller than the window, so line 43 cannot be scrolled into view there); back in the
+   app, the callout's next action outlined on "suggests the next step".
+3. During the 41-checks sentence: Slide 8 (41/41 card, footnote "one attempt on a Mac mini, not
+   the documented Linux target").
+4. Guided review mode (≈ 7 s, under the Results sentences "Two participants then tried the guided
+   review mode. The automatic scorer had marked two of the cases correct."): the study start page
+   and its checklist, then case 1 (the practice case, no trap) with the status strip outlined.
+   Participant code `demo-capture`, nothing submitted, logs in a separate directory.
 
 ---
 
-## 6. Results and risk (3:06–4:08) — template "30 seconds – Risk"
+## 6. Results and risk (2:43–3:45) — template "30 seconds – Risk"
 
 **Narration**
 
@@ -161,19 +173,26 @@ elisions differ, and each caption gives the file and line range.
 >
 > Two participants then tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both. <!-- docs/independent-review-study.md "Web-guided results" (case-2 and case-4: Y for both W1 and W2) and "Scorer status of the two trap cases"; reports/independent-review-study.json rounds.web-guided per_case and repeat_participants. W1 is a repeat of pilot participant P1; W2 is the only first-exposure reviewer (see Q&A) -->
 >
-> They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith a result from code that might have been changed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase, not verbatim) -->
+> They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith a result from code that might have been changed. <!-- docs/independent-review-study.md "Wrap-up feedback relayed by the facilitator" (facilitator-relayed paraphrase, not verbatim; narrated as a summary, never shown in quotation marks) -->
 >
-> Today ReproScout works on prepared projects, and it's open source: you can browse real reports on our public website, or install the app and run it yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6) -->
+> Today ReproScout needs a prepared project; it doesn't yet start from just a paper. It's open source: browse real reports on our public website, or run the app yourself. Thanks for watching. <!-- README.md "Demonstrated contribution and scope" (prepared scientific projects: author code, data, questions and a pinned environment), LICENSE, public website https://wuhubing.github.io/reproscout/ (read-only), README install instructions; running a new execution needs a reachable model provider (see Q&A 6). Changed in v3 at the author's request from "works on prepared projects". -->
 
 **On screen**
 
 - Slide 9: three large-number cards: **4** answers refused (no trace to a successful original
-  run) · **41/41** end-to-end checks (fresh install, MIT network) · **2 of 2** participants caught
-  both traps the scorer passed. Small caption under the cards: "v6 controlled runs ·
-  one attempt, non-target host · formative study, author-scored, one participant was a repeat".
-- Slide 10: the participants' reason in third person, marked "Paraphrase relayed by the facilitator
-  after the sessions; not a verbatim quote"; a "Limit: works today on prepared projects" box; then
-  "Open source", `https://wuhubing.github.io/reproscout/` and `https://github.com/Wuhubing/reproscout`.
+  run) · **2** trap cases the automatic scorer had marked correct · **2 of 2** participants caught
+  both traps, using the guided review mode. Small caption under the cards: "4: runs with strict
+  execution controls · Traps: a changed author file, and a coefficient cited as a median · 2 of 2:
+  small formative study, scored by the author; one participant had seen the same cases in an
+  earlier session".
+- Slide 10 (same drawn background as slide 1): "Why both participants caught the traps", then the
+  summary "Participants said they could open the exact output, follow the trace, and see whether
+  the agent had changed anything, instead of trusting a result from code that might have been
+  changed." (no quotation marks; the source is docs/independent-review-study.md); a "Limit: needs
+  a prepared project (code, data, questions, environment); it doesn't yet start from just a
+  paper." box; then "Open source", `https://wuhubing.github.io/reproscout/` and
+  `https://github.com/Wuhubing/reproscout`.
+- No slide text, caption or subtitle uses internal version labels.
 
 ---
 
@@ -272,17 +291,39 @@ both gave this reason.
 | 4 | Code 1/3 | `controlled.py:54-57`, `:143-151` — only hash-verified author files run | §4 ¶1–2 |
 | 5 | Code 2/3 | `controlled.py:228-232`, `:104-111` — answers must cite a successful run | §4 ¶3 |
 | 6 | Code 3/3 | `validation.py:82-95` — the source audit, with the diabetes run's result | §4 ¶4–5 |
-| 7 | Demo | [screen recording: diabetes run] + two labelled stills | §5 ¶1 |
+| 7 | Demo | Same-run crops: cited stdout line 3 + web-app evidence inspector | §5 ¶1 |
 | 8 | Demo | [screen recording: blocked run] / [guided review mode] + blocker facts + 41/41 | §5 ¶2–4 |
 | 9 | Risk / results | Number cards: 4 refused · 41/41 · 2 of 2, with scope captions | §6 ¶1–2 |
-| 10 | Risk / close | Participants' reason (paraphrase), limit, URLs | §6 ¶3–4 |
+| 10 | Risk / close | Participants' reason (summary), limit, URLs | §6 ¶3–4 |
 
 The deck is generated by `deliverables/final-video/build_deck.py` from the instructor template
 (python-pptx; see its docstring). Snippet text was checked against the source; the only
 difference is the wrapped `ValueError` message on slide 5, which the caption marks "(lines
 wrapped)".
 
-## Recordings to capture (manual)
+## Production (v3)
+
+All media live under the gitignored `private/final-video-v2/`; the tools are in `scripts/video/`.
+
+1. **Screen captures** (`scripts/video/capture_demo.py`): Playwright headless Chromium, 1280×720
+   CSS viewport with `--force-device-scale-factor=1.5`, so the DevTools screencast frames are
+   1920×1080. Real app and real retained runs only: `reproscout serve` (normal mode, loopback) over
+   a scratch root holding copies of the two acceptance exports, the exported `report.html` files
+   opened via `file://`, and `reproscout serve --study` over a workspace built with
+   `scripts/build_review_study_workspace.py` and a separate `--study-log` directory. The only
+   additions are a drawn cursor, click ripples and amber outlines.
+2. **Narration** (`scripts/video/narrate.py`, input `deliverables/final-video/narration-tts.json`):
+   the author's enrolled cloned voice (Qwen TTS, authorized by the author), one request per
+   section, spoken forms from the pronunciation list; each take checked with Qwen ASR and
+   regenerated when a word was misheard. Long pauses shortened with
+   `scripts/video/tighten_pauses.py` (speech untouched). Disclose the cloned voice in the video
+   description.
+3. **Assembly** (`scripts/video/assemble.py`): slides and captures on a dark stage with the
+   subtitles in a band below (never over slide text or UI), cues timed from ASR word timestamps,
+   narration normalized to −16 LUFS, 1920×1080 at 30 fps; SRT written alongside.
+   `scripts/video/qa_video.py` writes `qa.json` and a contact sheet.
+
+## Recordings to capture (manual, superseded by "Production (v3)")
 
 1. **[screen recording: diabetes run]** — COMPLETED export opened offline (see section 5, item 1).
    Path: `reports/intended-host-acceptance/mit-network-20261130T013623Z/exports/completed/20261130T013746608947Z-sklearn-diabetes-ols-102-run-A1/report.html`.

@@ -1,0 +1,65 @@
+{
+  "note": "TTS input for the final video (v3 script). 'text' is the narration as written in docs/final-video-script.md and the deck notes; 'tts' is the same wording with spoken forms from the script's pronunciation list and extra punctuation pauses, for clarity. Captions use 'text'.",
+  "sections": [
+    {
+      "id": "01-intro",
+      "slide": 1,
+      "text": "Hi, I'm Weibing Wang, and this is ReproScout. It makes an AI agent's claim that it reproduced a paper's result something you can check.",
+      "tts": "Hi, I'm Weibing Wang, and this is Repro-Scout. It makes an A.I. agent's claim, that it reproduced a paper's result, something you can check."
+    },
+    {
+      "id": "02-pitch",
+      "slide": 2,
+      "text": "More and more people ask AI agents to rerun a paper's code and check its results. But an agent usually hands back one line: \"Reproduced. The answer is 0.83.\" In our runs, agents quietly changed the author's code, cited the wrong statistic, and still got marked correct. ReproScout makes those claims checkable: every answer links to the exact output behind it, and the report shows whether the author's code was changed.",
+      "tts": "More and more people ask A.I. agents to rerun a paper's code, and check its results. But an agent usually hands back one line: \"Reproduced. The answer is zero point eight three.\" In our runs, agents quietly changed the author's code, cited the wrong statistic, and still got marked correct. Repro-Scout makes those claims checkable. Every answer links to the exact output behind it. And the report shows whether the author's code was changed."
+    },
+    {
+      "id": "03-tech",
+      "slide": 3,
+      "text": "Each project runs in an offline Docker sandbox, from an image pinned by its digest. The agent is built on Inspect AI, using GPT-5.4 mini through MIT's Parley gateway. The controller hashes the author's files before and after every run, and every model call has a hard budget. People review results in a React web app, or open a portable report offline.",
+      "tts": "Each project runs in an offline Docker sandbox, from an image pinned by its digest. The agent is built on Inspect A.I., using G.P.T. five point four mini, through M.I.T.'s Parley gateway. The controller hashes the author's files before and after every run. And every model call has a hard budget. People review results in a React web app, or open a portable report offline."
+    },
+    {
+      "id": "04-code1",
+      "slide": 4,
+      "text": "Three pieces of code do most of the work. First, the agent can't run code it wrote itself. If the file it names isn't in the inventory, or its hash no longer matches, execution is refused.",
+      "tts": "Three pieces of code do most of the work. First, the agent can't run code it wrote itself. If the file it names isn't in the inventory, or its hash no longer matches, execution is refused."
+    },
+    {
+      "id": "05-code2",
+      "slide": 5,
+      "text": "Second, every answer must cite output from a successful run of the author's script. Otherwise, the submission is refused.",
+      "tts": "Second, every answer must cite output from a successful run of the author's script. Otherwise, the submission is refused."
+    },
+    {
+      "id": "06-code3",
+      "slide": 6,
+      "text": "Third, the source audit. When the sandbox shuts down, it re-hashes every input file and records which ones changed, so any change to the author's code shows up in the report.",
+      "tts": "Third, the source audit. When the sandbox shuts down, it re-hashes every input file, and records which ones changed. So any change to the author's code shows up in the report."
+    },
+    {
+      "id": "07-demo1",
+      "slide": 7,
+      "text": "Here's a real run on a scikit-learn regression example. Asked for the test mean squared error, the agent answers 2548.07 and cites line 3 of the output. One click opens that exact line, saved by the controller, so the agent can't edit it. The source audit shows all four input files unchanged, and the whole report exports as a folder that opens offline.",
+      "tts": "Here's a real run, on a scikit-learn regression example. Asked for the test mean squared error, the agent answers twenty-five forty-eight point zero seven, and cites line three of the output. One click opens that exact line, saved by the controller, so the agent can't edit it. The source audit shows all four input files unchanged. And the whole report exports as a folder that opens offline."
+    },
+    {
+      "id": "08-demo2",
+      "slide": 8,
+      "text": "Now a run that gets stuck: the script needs a data file that isn't in the release. ReproScout keeps the partial output, points to the exact error line, and suggests the next step: supply the data and rerun the original code. On a fresh install inside MIT's network, this whole path passed all 41 end-to-end checks, including the blocked run.",
+      "tts": "Now, a run that gets stuck. The script needs a data file that isn't in the release. Repro-Scout keeps the partial output, points to the exact error line, and suggests the next step: supply the data, and rerun the original code. On a fresh install inside M.I.T.'s network, this whole path passed all forty-one end-to-end checks, including the blocked run."
+    },
+    {
+      "id": "09-results",
+      "slide": 9,
+      "text": "The controls work. In our strictest runs, ReproScout refused four answers that couldn't be traced to a successful run of the author's code. Two participants then tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the AI had quietly changed, and the other cited a regression coefficient as a median. The scorer alone would have passed both. With ReproScout, both participants caught both.",
+      "tts": "The controls work. In our strictest runs, Repro-Scout refused four answers that couldn't be traced to a successful run of the author's code. Two participants then tried the guided review mode. The automatic scorer had marked two of the cases correct. But one answer came from code the A.I. had quietly changed. And the other cited a regression coefficient as a median. The scorer alone would have passed both. With Repro-Scout, both participants caught both."
+    },
+    {
+      "id": "10-close-b",
+      "slide": 10,
+      "text": "They told us why: they could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith a result from code that might have been changed. Today ReproScout needs a prepared project; it doesn't yet start from just a paper. It's open source: browse real reports on our public website, or run the app yourself. Thanks for watching.",
+      "tts": "They told us why. They could open the exact output, follow the trace, and see whether the agent had changed anything, instead of taking on faith, a result from code that might have been changed. Today, Repro-Scout needs a prepared project. It doesn't yet start from just a paper. It's open source. Browse real reports on our public website, or run the app yourself. Thanks for watching."
+    }
+  ]
+}
