@@ -27,6 +27,7 @@ from pathlib import Path, PurePosixPath
 
 # Pinned runtime shared by the bundled import examples: scikit-learn 1.0.2,
 # numpy 1.21.5, scipy 1.7.3, matplotlib 3.5.1.
+PINNED_IMAGE = re.compile(r"[^\s@]+@sha256:[0-9a-f]{64}")
 DEFAULT_IMAGE = (
     "registry.codeocean.com/published/9765eb0c-6e64-461f-9572-d83aa926b865"
     "@sha256:d9941a888badf522e9e605c0afdab854eddbcfe74e8f76b150682541a135f2c4"
@@ -69,16 +70,21 @@ def safe_relative(path: str) -> str:
     return path
 
 
-def collect_inputs(folder: Path) -> dict[str, bytes]:
-    """Read every regular file under code/ and data/, sorted by archive path."""
+def collect_inputs(folder: Path, executable: set[str] | None = None) -> dict[str, bytes]:
+    """Read every regular file under code/ and data/, sorted by archive path.
+
+    When ``executable`` is given, archive paths of files with any execute bit are added to it.
+    """
     if not (folder / "code").is_dir():
         raise ValueError(f"{folder} must contain a code/ directory")
     files: dict[str, bytes] = {}
     for top in INPUT_DIRS:
         base = folder / top
+        if base.is_symlink():
+            raise ValueError(f"{top}/ must be a real directory")
         if not base.exists():
             continue
-        if base.is_symlink() or not base.is_dir():
+        if not base.is_dir():
             raise ValueError(f"{top}/ must be a real directory")
         for path in sorted(base.rglob("*")):
             relative = path.relative_to(folder)
@@ -90,7 +96,10 @@ def collect_inputs(folder: Path) -> dict[str, bytes]:
                 continue
             if not path.is_file():
                 raise ValueError(f"Only regular files are packaged: {relative.as_posix()}")
-            files[safe_relative(relative.as_posix())] = path.read_bytes()
+            name = safe_relative(relative.as_posix())
+            files[name] = path.read_bytes()
+            if executable is not None and path.stat().st_mode & 0o111:
+                executable.add(name)
     if not any(name.startswith("code/") for name in files):
         raise ValueError("code/ contains no files")
     return dict(sorted(files.items()))
@@ -120,19 +129,24 @@ def check_spec(spec: dict) -> None:
         raise ValueError(f"Answer types must be one of {', '.join(ANSWER_TYPES)}")
     if any(not isinstance(q, str) or not q.strip() or len(q) > 4000 for q in questions.values()):
         raise ValueError("Questions must contain 1–4,000 characters")
-    if "@sha256:" not in spec.get("image", DEFAULT_IMAGE):
-        raise ValueError("image must be pinned by SHA-256 digest (name@sha256:...)")
+    for key in ("title", "task_prompt"):
+        if not isinstance(spec[key], str) or not spec[key].strip():
+            raise ValueError(f"{key} must be non-empty text")
+    image = spec.get("image", DEFAULT_IMAGE)
+    if not isinstance(image, str) or not PINNED_IMAGE.fullmatch(image):
+        raise ValueError("image must be pinned by SHA-256 digest (name@sha256:<64 hex digits>)")
     if not isinstance(spec.get("roles", {}), dict):
         raise ValueError("roles must map archive paths to role names")
 
 
-def prepared_tar(files: dict[str, bytes]) -> bytes:
+def prepared_tar(files: dict[str, bytes], executable: set[str] | frozenset = frozenset()) -> bytes:
+    """USTAR archive with fixed metadata; mode 0755 for executable inputs, 0644 otherwise."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as archive:
         for name, body in files.items():
             info = tarfile.TarInfo(name)
             info.size = len(body)
-            info.mode = 0o644
+            info.mode = 0o755 if name in executable else 0o644
             info.mtime = 0
             archive.addfile(info, io.BytesIO(body))
     return buffer.getvalue()
@@ -145,7 +159,8 @@ def build(folder: Path) -> tuple[bytes, dict]:
     if not isinstance(spec, dict):
         raise ValueError("project.json must be a JSON object")
     check_spec(spec)
-    files = collect_inputs(folder)
+    executable: set[str] = set()
+    files = collect_inputs(folder, executable)
     if "REPRODUCING.md" in files:
         raise ValueError("REPRODUCING.md is generated from project.json")
     files["REPRODUCING.md"] = reproducing_text(spec)
@@ -153,7 +168,7 @@ def build(folder: Path) -> tuple[bytes, dict]:
     unknown = set(roles) - set(files)
     if unknown:
         raise ValueError(f"roles name files that are not packaged: {sorted(unknown)}")
-    archive = prepared_tar(files)
+    archive = prepared_tar(files, executable)
     manifest = {
         "task_id": spec["task_id"],
         "title": spec["title"],

@@ -101,6 +101,31 @@ def test_symlink_and_odd_names_rejected(tmp_path):
         packager.build(folder)
 
 
+def test_dangling_data_symlink_rejected_but_absent_data_allowed(tmp_path):
+    folder = make_project(tmp_path, files={"code/main.py": b"print(42)\n"})
+    packager.build(folder)  # data/ is optional
+    (folder / "data").symlink_to(tmp_path / "missing-data")
+    with pytest.raises(ValueError, match="data/ must be a real directory"):
+        packager.build(folder)
+
+
+def test_executable_bit_preserved_deterministically(tmp_path):
+    folder = make_project(
+        tmp_path, files={"code/run.sh": b"./helper.sh\n", "code/helper.sh": b"echo 1\n"}
+    )
+    (folder / "code/helper.sh").chmod(0o750)
+    (folder / "code/run.sh").chmod(0o600)
+    body, _ = packager.build(folder)
+    with zipfile.ZipFile(io.BytesIO(body)) as bundle:
+        tar_bytes = bundle.read("prepared.tar")
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as archive:
+        modes = {m.name: m.mode for m in archive.getmembers()}
+    assert modes["code/helper.sh"] == 0o755
+    assert modes["code/run.sh"] == 0o644
+    assert modes["REPRODUCING.md"] == 0o644
+    decode_bundle(body)
+
+
 @pytest.mark.parametrize(
     "change, message",
     [
@@ -108,6 +133,9 @@ def test_symlink_and_odd_names_rejected(tmp_path):
         ({"answer_types": {"q2": "number"}}, "answer type"),
         ({"answer_types": {"q1": "float"}}, "Answer types"),
         ({"image": "python:3.11"}, "SHA-256"),
+        ({"image": "python@sha256:"}, "SHA-256"),
+        ({"title": {"text": "x"}}, "title"),
+        ({"task_prompt": " "}, "task_prompt"),
         ({"reproducing": ""}, "reproducing"),
         ({"roles": {"code/missing.py": "x"}}, "not packaged"),
     ],

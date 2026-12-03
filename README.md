@@ -9,12 +9,12 @@ ReproScout reruns authors' original scientific code in an offline Docker sandbox
 The final video covers the problem, the architecture, three key code paths, a completed and a blocked run, and results; its script and sources are in [docs/final-video-script.md](docs/final-video-script.md).
 The website is a read-only evidence archive; the authenticated execution app has been verified on the development host.
 
-## Quick start (about 5 minutes)
+## Quick start
 
 Requirements:
 
 - Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
-- Docker with amd64 support or emulation (on Apple Silicon, Docker's amd64 emulation, for example Colima).
+- Docker Engine and Docker Compose v2 or later (`docker compose version`), with amd64 support or emulation (on Apple Silicon, for example, Docker through Colima with amd64 emulation).
 - A model key: an OpenAI key in `OPENAI_API_KEY` (or `--key-file`), or an OpenAI-compatible provider via `OPENAI_BASE_URL`. If the provider does not implement token counting, also set `REPROSCOUT_REQUEST_COUNTING=local_conservative_estimate`; see [docs/parley-provider.md](docs/parley-provider.md).
 
 ```bash
@@ -68,7 +68,7 @@ flowchart LR
 - **Hashes are checked before every execution.** `verify()` in the same file re-hashes every inventoried input before each `execute_author` call and refuses execution if any input changed or is missing.
 - **Answers must cite successful original execution.** `validate_provenance()` in `controlled.py` rejects any non-null answer whose evidence is not output from a run that exited 0; `submit_report()` in [`src/reproscout/agent.py`](src/reproscout/agent.py) records that submission as `refused` and returns the error to the agent.
 - **A source audit runs at shutdown.** `source_audit()` in [`src/reproscout/validation.py`](src/reproscout/validation.py) hashes every inventoried input again before sandbox cleanup and writes `source-audit.json` with the files that changed or went missing.
-- **Evidence lives outside the sandbox.** Tool output is saved by the controller before the model sees it, so the agent cannot edit it, and every request reserves a conservative cost before dispatch (see [Budget and pricing](#budget-and-pricing)).
+- **Evidence lives outside the sandbox.** The controller saves command output and captured text/image evidence before returning them to the model, so the agent cannot edit those snapshots. Each generation through `bounded_generate()` reserves a conservative cost before dispatch (see [Budget and pricing](#budget-and-pricing)). In native-counting mode, Inspect may also send an uncapped reasoning-summary probe outside the ledger; the opt-in local-estimate mode suppresses that probe (see [provider limitations](docs/parley-provider.md#inspects-reasoning-summary-probe)).
 
 More detail: [docs/architecture.md](docs/architecture.md).
 
@@ -204,7 +204,7 @@ uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 ```
 
-At this checkout, `uv run pytest -q` reports 205 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
+At this checkout, `uv run pytest -q` reports 210 passed and 1 skipped; deterministic environment checks run separately through `reproscout validate`.
 Tests cover unsafe archives, stale result exclusion, evidence boundaries, original
 numeric scoring, cached-token accounting, pre-dispatch reservations, and freeze
 integrity. Container checks are run separately through `validate`.
